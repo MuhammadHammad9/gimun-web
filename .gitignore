@@ -32,7 +32,6 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*.local
-.env
 !.env.example
 
 # Windows
@@ -77,3 +76,4 @@ scratch/
 
 # Legacy file-based submission counter (submissions live in Supabase)
 data/submission-counter.json
+config.bat
