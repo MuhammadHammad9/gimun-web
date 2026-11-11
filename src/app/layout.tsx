@@ -16,6 +16,7 @@ import { appliedRevision } from '@/lib/server/live';
 import { LiveUpdates } from '@/components/LiveUpdates';
 import { PreviewBar } from '@/components/chrome/PreviewBar';
 import { isPreviewing } from '@/lib/content/preview';
+import { Analytics } from '@vercel/analytics/next';
 
 const satoshi = localFont({
   src: '../assets/fonts/Satoshi-Variable.woff2',
@@ -104,6 +105,7 @@ export default async function RootLayout({
           </SiteChrome>
           <Notices latest={latestNotice} />
         </SiteConfigProvider>
+        <Analytics />
       </body>
     </html>
   );
