@@ -6,14 +6,15 @@ import type { CloudColors } from '@/lib/motion/clouds';
 import { isLight, mixRGB, onThemeChange, token } from '@/lib/motion/colors';
 
 /**
- * The sky behind the home hero: two banks of cloud drifting on the wind,
- * lit from the upper left, shifting a little with the pointer. Cream clouds
- * with champagne shade on the light theme; maroon night cloud with
- * champagne-lit edges on the dark one. Decorative.
+ * The sky behind the home hero: cumulus clouds in depth (three.js), drifting
+ * on the wind, lit from the upper left, with the camera leaning a little
+ * toward the pointer. White clouds with a sand-and-rose underside on the
+ * light theme; wine-dark night cloud with champagne-lit tops on the dark one.
+ * Decorative.
  *
  * Starts after the visitor's first intent on the lite and full motion tiers;
- * the shader loads in its own chunk and renders at low power. Reduced motion,
- * Save-Data and print keep the plain ground.
+ * three.js loads in its own chunk. Reduced motion, Save-Data and print keep
+ * the plain ground.
  */
 export function HeroClouds() {
   const root = useRef<HTMLDivElement>(null);
@@ -70,6 +71,13 @@ function readColors(element: Element): CloudColors {
       strength: 1,
     };
   }
-  // Night: wine-dark bodies whose sun-facing sides catch champagne light.
-  return { lit: mixRGB(champagne, ground, 0.35), shade: mixRGB(ground, crimson, 0.22), sky: ground, skyAlpha: 0, strength: 0.9 };
+  // Night: wine bodies a step above the ground, so each cloud has a shape of
+  // its own, with tops that catch champagne light.
+  return {
+    lit: mixRGB(champagne, ground, 0.3),
+    shade: mixRGB(mixRGB(ground, crimson, 0.3), champagne, 0.07),
+    sky: ground,
+    skyAlpha: 0,
+    strength: 0.85,
+  };
 }
