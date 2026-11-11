@@ -16,8 +16,8 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity 2.4s var(--ease-out-expo);
-  -webkit-mask-image: linear-gradient(100deg, rgb(0 0 0 / 0.28) 0%, rgb(0 0 0 / 0.42) 38%, #000 62%);
-  mask-image: linear-gradient(100deg, rgb(0 0 0 / 0.28) 0%, rgb(0 0 0 / 0.42) 38%, #000 62%);
+  -webkit-mask-image: linear-gradient(100deg, rgb(0 0 0 / 0.14) 0%, rgb(0 0 0 / 0.3) 40%, #000 66%);
+  mask-image: linear-gradient(100deg, rgb(0 0 0 / 0.14) 0%, rgb(0 0 0 / 0.3) 40%, #000 66%);
 }
 
 .hero-clouds[data-lit] {
@@ -25,9 +25,19 @@
 }
 
 .hero-clouds canvas {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* A day sky: a warm haze, deepest toward the top, for the white clouds to
+   stand out against. Absent at night, where the ground is the sky. */
+html[data-theme="light"] .hero-clouds::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, transparent 10%, color-mix(in srgb, var(--color-champagne) 26%, transparent));
 }
 
 @media (prefers-reduced-motion: reduce), print {

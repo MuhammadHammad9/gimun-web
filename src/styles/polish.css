@@ -1,0 +1,163 @@
+/* ==============================================================================
+   POLISH
+   A last layer over the whole public site: depth on scroll, hover and press
+   feedback, the home headline's entrance, and touch targets sized for thumbs.
+
+   Rules it keeps (see motion.css):
+   - CSS only, so nothing here can wait for, or fail with, a script;
+   - it moves `translate` and `scale` (never `transform`, `opacity` or layout),
+     so it composes with the GSAP and reveal motion already on these elements
+     and text keeps its full contrast at every scroll position;
+   - all of it is off under reduced motion.
+   ============================================================================== */
+
+::selection {
+  background: var(--color-champagne);
+  color: var(--color-on-accent);
+}
+
+/* --- The home headline arrives word by word ---------------------------------
+   Each word is already in the HTML at full opacity (the headline stays the
+   largest paint); it only settles upward, a beat after the one before. */
+@keyframes word-settle {
+  from {
+    translate: 0 0.42em;
+    rotate: 2.5deg;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero__title > span {
+    display: inline-block;
+    transform-origin: 0 100%;
+    animation: word-settle 0.9s var(--ease-out-expo) both;
+  }
+
+  .home-hero__title > span:nth-child(2) { animation-delay: 60ms; }
+  .home-hero__title > span:nth-child(3) { animation-delay: 120ms; }
+  .home-hero__title > span:nth-child(4) { animation-delay: 180ms; }
+  .home-hero__title > span:nth-child(5) { animation-delay: 240ms; }
+  .home-hero__title > span:nth-child(6) { animation-delay: 300ms; }
+  .home-hero__title > span:nth-child(7) { animation-delay: 360ms; }
+  .home-hero__title > span:nth-child(8) { animation-delay: 420ms; }
+  .home-hero__title > span:nth-child(n + 9) { animation-delay: 480ms; }
+
+  main[data-transition="covered"] .home-hero__title > span {
+    animation-play-state: paused;
+  }
+}
+
+/* --- Depth on scroll ----------------------------------------------------------
+   Cards and rows settle into place as they come up the screen, tied to the
+   scroll position itself (no timers, no script). Browsers without scroll
+   timelines simply show them in place. */
+@keyframes settle-in {
+  from {
+    translate: 0 2.25rem;
+    scale: 0.965;
+  }
+}
+
+@keyframes settle-in-row {
+  from {
+    translate: 0 1.25rem;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .door,
+    .fee-tier-card,
+    .next-step {
+      animation: settle-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 26%;
+    }
+
+    .date-row,
+    .site-footer__cols > * {
+      animation: settle-in-row linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 18%;
+    }
+  }
+}
+
+/* --- Hover and press ----------------------------------------------------------
+   Things that can be opened lift a little under the pointer and give under a
+   press: the answer to "did that register?" arrives within a frame. */
+@media (prefers-reduced-motion: no-preference) {
+  .placard,
+  .fee-tier-card {
+    transition:
+      border-color var(--dur-ui) var(--ease-brand),
+      translate 0.28s var(--ease-out-expo),
+      box-shadow 0.28s var(--ease-out-expo);
+  }
+
+  @media (hover: hover) {
+    .placard:hover,
+    .fee-tier-card:hover {
+      translate: 0 -0.375rem;
+      box-shadow: 0 1.5rem 2.5rem -1.75rem rgb(0 0 0 / 0.55);
+    }
+  }
+
+  .placard:active,
+  .next-step:active,
+  .mobile-menu__cta:active,
+  .mobile-menu__child:active,
+  .site-footer__social:active,
+  .back-to-top:active,
+  .theme-segmented__option:active {
+    scale: 0.97;
+  }
+
+  .next-step,
+  .mobile-menu__cta,
+  .mobile-menu__child,
+  .site-footer__social,
+  .back-to-top,
+  .theme-segmented__option {
+    transition-property: color, background-color, border-color, scale;
+    transition-duration: 0.18s;
+    transition-timing-function: var(--ease-brand);
+  }
+}
+
+/* --- Touch targets ------------------------------------------------------------
+   On a touch screen every control is at least 44 px tall, the size a thumb
+   needs. Fine pointers keep the tighter desktop rhythm. */
+@media (pointer: coarse) {
+  .site-footer__link,
+  .site-footer__legal a,
+  .back-to-top,
+  .theme-segmented__option,
+  .mobile-menu__link,
+  .mobile-menu__child {
+    min-height: 2.75rem;
+  }
+
+  .site-footer__link,
+  .site-footer__legal a,
+  .mobile-menu__child {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .mobile-menu__link {
+    display: flex;
+    align-items: center;
+  }
+
+  .site-footer__social {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  /* The notice bar is taller than its link: let the link fill it. */
+  .notice-bar__link {
+    margin-block: -0.75rem;
+    padding-block: 0.75rem;
+  }
+}
