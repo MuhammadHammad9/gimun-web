@@ -206,6 +206,34 @@
   font-weight: 500;
 }
 
+/* On a laptop the six-line headline is as tall as the screen allows: sized by
+   width alone it pushed both register buttons below the fold at 1440×900 and
+   smaller. The viewport height now caps it, and short screens give back some
+   of the hero's padding, so the buttons are always in the first view. */
+@media (min-width: 1024px) {
+  .home-hero__title {
+    font-size: clamp(2.75rem, min(6.4vw, 8svh), 6rem);
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 820px) {
+  .home-hero {
+    padding-block: 1.5rem 3.5rem;
+  }
+
+  .home-hero .page-hero__meta {
+    margin-bottom: 1rem;
+  }
+
+  .home-hero .page-hero__lead {
+    margin-top: 1rem;
+  }
+
+  .home-hero .page-hero__actions {
+    margin-top: 1.5rem;
+  }
+}
+
 .home-hero__art {
   position: relative;
   justify-self: center;

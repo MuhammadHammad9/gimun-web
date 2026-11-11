@@ -1,112 +1,44 @@
 /**
- * Drifting clouds for the home hero, drawn by one fragment shader.
+ * The sky behind the home hero: a three.js scene of cumulus clouds in depth.
  *
- * Two layers of cloud (a small, slow far bank and a large near one) built
- * from domain-warped fractal noise, the usual recipe for procedural clouds.
- * Each is lit from one sun direction: the density a little way toward the
- * sun is sampled, so faces turned to the light brighten and the far side
- * falls into shade, and thin edges glow (a Beer-Lambert style falloff gives
- * the silver lining). The wind carries both layers at different speeds, the
- * shapes keep changing as they go, and the pointer shifts the layers a
- * little for depth.
+ * Each cloud is a cluster of soft, camera-facing puffs (one instanced draw
+ * call), flat underneath and heaped on top the way cumulus builds. Puffs are
+ * shaded from one sun direction (upper left): tops and thin edges take the
+ * lit colour, undersides the shade colour, and clouds further away sink
+ * toward the shade and thin out, which is what gives the scene its depth.
+ * The wind carries every cloud across at a speed set by its distance, the
+ * puffs breathe and turn slowly so shapes keep changing, and the camera
+ * shifts a little with the pointer and the page scroll for parallax.
  *
- * Plain WebGL 1, no dependency. It renders at half the canvas's CSS size (the
- * clouds are soft), at most 30 frames a second, and only while on screen and
- * the tab is visible. Output is premultiplied alpha over the page ground, so
- * the theme's own background shows between the clouds.
+ * The earlier version was one flat noise shader; it read as haze, not cloud.
  *
- * Loaded lazily by HeroClouds after the visitor's first intent.
+ * Costs are kept low: three.js loads in its own chunk after the visitor's
+ * first intent (HeroClouds), the canvas renders below CSS resolution (the
+ * shapes are soft), at most 30 frames a second, and only while on screen in
+ * a visible tab. Output is premultiplied alpha, so the theme's own ground
+ * shows between the clouds.
  */
-
-const VERTEX = `
-attribute vec2 position;
-void main() { gl_Position = vec4(position, 0.0, 1.0); }
-`;
-
-const FRAGMENT = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-uniform vec2 uRes;
-uniform float uTime;
-uniform vec2 uPointer;
-uniform vec3 uLit;
-uniform vec3 uShade;
-uniform vec3 uSky;
-uniform float uSkyAlpha;
-uniform float uStrength;
-
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-
-const mat2 TURN = mat2(1.6, 1.2, -1.2, 1.6);
-
-float fbm(vec2 p) {
-  float v = 0.0;
-  float a = 0.5;
-  for (int i = 0; i < 5; i++) {
-    v += a * noise(p);
-    p = TURN * p;
-    a *= 0.5;
-  }
-  return v;
-}
-
-// Cloud density at p: noise displaced by noise, then cut at the cover level.
-float cloud(vec2 p, float t, float cover) {
-  vec2 warp = vec2(fbm(p * 0.65 + vec2(0.0, t * 0.05)), fbm(p * 0.65 + vec2(5.2, -t * 0.04)));
-  float n = fbm(p + 0.95 * warp + vec2(-t * 0.05, 0.0));
-  return clamp((n - cover) * 3.4, 0.0, 1.0);
-}
-
-// One lit layer, premultiplied.
-vec4 layer(vec2 p, float t, float cover, float weight) {
-  float d = cloud(p, t, cover);
-  if (d <= 0.002) return vec4(0.0);
-  // Toward the sun (upper left): less cloud there means this face is lit.
-  float toward = cloud(p + vec2(-0.045, 0.06), t, cover);
-  float light = clamp(0.55 + (d - toward) * 3.0, 0.0, 1.0);
-  float thin = exp(-d * 2.2);
-  vec3 color = mix(uShade, uLit, light);
-  color = mix(color, uLit, thin * 0.45);
-  float alpha = smoothstep(0.0, 0.42, d) * weight;
-  return vec4(color * alpha, alpha);
-}
-
-void main() {
-  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
-  float t = uTime;
-  vec4 far = layer(p * 2.3 + uPointer * 0.025 + vec2(t * 0.006, 0.0), t * 0.55, 0.5, 0.6);
-  vec4 near = layer(p * 1.2 + uPointer * 0.07 + vec2(t * 0.012, 0.0) + vec2(3.1, 1.7), t, 0.47, 1.0);
-  vec4 color = near + far * (1.0 - near.a);
-  // A day sky: a warm haze, deepest toward the top, that the white tops
-  // stand out against. Absent at night.
-  vec2 uv = gl_FragCoord.xy / uRes;
-  float haze = uSkyAlpha * smoothstep(0.0, 1.0, uv.y) * (0.6 + 0.4 * uv.x);
-  vec4 sky = vec4(uSky * haze, haze);
-  color = color + sky * (1.0 - color.a);
-  gl_FragColor = color * uStrength;
-}
-`;
+import {
+  CanvasTexture,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
+  LinearFilter,
+  Mesh,
+  NormalBlending,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  ShaderMaterial,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
 
 export interface CloudColors {
   /** Sunlit faces. */
   lit: [number, number, number];
-  /** Faces turned away from the sun. */
+  /** Faces turned away from the sun, and what distant clouds fade toward. */
   shade: [number, number, number];
-  /** The haze behind the clouds, and how much of it (0 at night). */
+  /** Kept for the caller's theme logic; the day haze itself is CSS. */
   sky: [number, number, number];
   skyAlpha: number;
   strength: number;
@@ -120,51 +52,198 @@ export interface Clouds {
   destroy(): void;
 }
 
-const SCALE = 0.5;
+const SCALE = 0.75;
 const FRAME_MS = 1000 / 30;
+/** The wind's lap: a cloud leaving one side returns on the other, out of view. */
+const LAP = 84;
+const NEAR_Z = -3;
+const FAR_Z = -30;
 
-function compile(gl: WebGLRenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
+const VERTEX = `
+attribute vec3 aCenter;
+attribute vec3 aLocal;
+attribute vec4 aShape; // scale, rotation, seed, wind speed
+uniform float uTime;
+uniform float uLap;
+uniform vec2 uDepth;
+varying vec2 vUv;
+varying float vLight;
+varying float vFar;
+varying float vFade;
+
+void main() {
+  float seed = aShape.z;
+  float turn = aShape.y + uTime * 0.035 * (seed - 0.5);
+  float size = aShape.x * (1.0 + 0.07 * sin(uTime * 0.32 + seed * 6.283));
+  float c = cos(turn);
+  float s = sin(turn);
+  vec2 corner = vec2(position.x * c - position.y * s, position.x * s + position.y * c);
+
+  float cx = mod(aCenter.x + uTime * aShape.w + uLap * 0.5, uLap) - uLap * 0.5;
+  vec3 world = vec3(cx, aCenter.y, aCenter.z) + aLocal + vec3(corner * size, 0.0);
+
+  vUv = uv;
+  // The sun is up and to the left: the side of a puff facing it is lit.
+  vLight = dot(corner, vec2(-0.5, 0.86)) + 0.5;
+  vFar = clamp((aCenter.z - uDepth.x) / (uDepth.y - uDepth.x), 0.0, 1.0);
+  vFade = 1.0 - smoothstep(uLap * 0.5 - 9.0, uLap * 0.5 - 2.0, abs(cx));
+  gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+}
+`;
+
+const FRAGMENT = `
+precision mediump float;
+uniform sampler2D uMap;
+uniform vec3 uLit;
+uniform vec3 uShade;
+uniform float uStrength;
+varying vec2 vUv;
+varying float vLight;
+varying float vFar;
+varying float vFade;
+
+void main() {
+  float density = texture2D(uMap, vUv).r;
+  if (density < 0.004) discard;
+  // Thin edges let light through (the silver lining); dense cores hold shade.
+  float light = clamp(vLight * 0.85 + (1.0 - density) * 0.35, 0.0, 1.0);
+  vec3 color = mix(uShade, uLit, smoothstep(0.3, 0.92, light));
+  color = mix(color, uShade, vFar * 0.4);
+  float alpha = density * mix(0.9, 0.66, vFar) * vFade * uStrength;
+  gl_FragColor = vec4(color * alpha, alpha);
+}
+`;
+
+/** A small deterministic generator, so the sky is the same on every visit. */
+function random(seed: number) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** One soft, lumpy puff: overlapping radial blobs inside a circle. */
+function puffTexture(): CanvasTexture | null {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  const next = random(7);
+  context.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 70; i++) {
+    const angle = next() * Math.PI * 2;
+    const reach = Math.sqrt(next()) * size * 0.25;
+    const x = size / 2 + Math.cos(angle) * reach;
+    const y = size / 2 + Math.sin(angle) * reach;
+    const radius = size * (0.1 + next() * 0.14);
+    const blob = context.createRadialGradient(x, y, 0, x, y, radius);
+    blob.addColorStop(0, 'rgba(255,255,255,0.13)');
+    blob.addColorStop(0.5, 'rgba(255,255,255,0.06)');
+    blob.addColorStop(1, 'rgba(255,255,255,0)');
+    context.fillStyle = blob;
+    context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
-  return shader;
+  const texture = new CanvasTexture(canvas);
+  texture.minFilter = LinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.generateMipmaps = false;
+  return texture;
+}
+
+interface Puff {
+  center: [number, number, number];
+  local: [number, number, number];
+  shape: [number, number, number, number];
+}
+
+/** Lays out `count` cumulus clouds and returns their puffs, farthest first. */
+function buildSky(count: number): Puff[] {
+  const next = random(26);
+  const gauss = () => (next() + next() + next() + next() - 2) / 2;
+  const puffs: Puff[] = [];
+  for (let cloud = 0; cloud < count; cloud++) {
+    const depth = cloud / Math.max(1, count - 1);
+    const z = NEAR_Z + (FAR_Z - NEAR_Z) * depth + gauss() * 1.5;
+    // Evenly spaced along the wind, then nudged, so the sky is never empty
+    // and never bunched; nearer clouds ride lower, as they do from the ground.
+    const x = ((cloud * 0.618034) % 1) * LAP - LAP / 2 + gauss() * 4;
+    const y = -4.4 + depth * 7.6 + gauss() * 1.5;
+    const width = 3.4 + next() * 3.6;
+    const speed = 0.2 + (1 - depth) * 0.34 + next() * 0.06;
+    const lumps = 16 + Math.floor(next() * 9);
+    for (let i = 0; i < lumps; i++) {
+      const along = gauss();
+      // Heaped in the middle, thin at both ends, level underneath.
+      const heap = 1 - Math.min(1, Math.abs(along) * 1.15);
+      puffs.push({
+        center: [x, y, z],
+        local: [along * width, Math.abs(gauss()) * 1.7 * heap + heap * 0.45, gauss() * 0.9],
+        shape: [(1.7 + next() * 1.9) * (0.5 + heap * 0.65), next() * Math.PI * 2, next(), speed],
+      });
+    }
+  }
+  return puffs.sort((a, b) => a.center[2] + a.local[2] - (b.center[2] + b.local[2]));
 }
 
 /** Starts the clouds on `canvas`, or returns null where WebGL is unavailable. */
 export function startClouds(canvas: HTMLCanvasElement, colors: CloudColors, onFirstFrame: () => void): Clouds | null {
-  const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false, powerPreference: 'low-power' });
-  if (!gl) return null;
-  const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-  const program = gl.createProgram();
-  if (!vertex || !fragment || !program) return null;
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
+  let renderer: WebGLRenderer;
+  try {
+    renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+  } catch {
+    return null;
+  }
+  const map = puffTexture();
+  if (!map) {
+    renderer.dispose();
+    return null;
+  }
+  renderer.setClearColor(0x000000, 0);
 
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const position = gl.getAttribLocation(program, 'position');
-  gl.enableVertexAttribArray(position);
-  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(46, 1, 0.1, 80);
+  const home = new Vector3(0, 1.2, 10);
+  camera.position.copy(home);
 
-  const uniform = (name: string) => gl.getUniformLocation(program, name);
-  const uRes = uniform('uRes');
-  const uTime = uniform('uTime');
-  const uPointer = uniform('uPointer');
-  const uLit = uniform('uLit');
-  const uShade = uniform('uShade');
-  const uStrength = uniform('uStrength');
-  const uSky = uniform('uSky');
-  const uSkyAlpha = uniform('uSkyAlpha');
+  // Phones draw fewer clouds: less overdraw on a small GPU, and a small screen holds fewer anyway.
+  const puffs = buildSky(canvas.clientWidth < 768 ? 9 : 17);
+  const geometry = new InstancedBufferGeometry();
+  const quad = new PlaneGeometry(1, 1);
+  geometry.index = quad.index;
+  geometry.setAttribute('position', quad.getAttribute('position'));
+  geometry.setAttribute('uv', quad.getAttribute('uv'));
+  geometry.instanceCount = puffs.length;
+  geometry.setAttribute('aCenter', new InstancedBufferAttribute(new Float32Array(puffs.flatMap((p) => p.center)), 3));
+  geometry.setAttribute('aLocal', new InstancedBufferAttribute(new Float32Array(puffs.flatMap((p) => p.local)), 3));
+  geometry.setAttribute('aShape', new InstancedBufferAttribute(new Float32Array(puffs.flatMap((p) => p.shape)), 4));
+
+  const uniforms = {
+    uMap: { value: map },
+    uTime: { value: 0 },
+    uLap: { value: LAP },
+    uDepth: { value: [NEAR_Z, FAR_Z] },
+    uLit: { value: new Vector3(...colors.lit) },
+    uShade: { value: new Vector3(...colors.shade) },
+    uStrength: { value: colors.strength },
+  };
+  const material = new ShaderMaterial({
+    vertexShader: VERTEX,
+    fragmentShader: FRAGMENT,
+    uniforms,
+    transparent: true,
+    premultipliedAlpha: true,
+    blending: NormalBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const mesh = new Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  scene.add(mesh);
 
   const target = { x: 0, y: 0 };
   const pointer = { x: 0, y: 0 };
@@ -172,39 +251,41 @@ export function startClouds(canvas: HTMLCanvasElement, colors: CloudColors, onFi
   let last = 0;
   let visible = true;
   let started = false;
+  let lost = false;
   // Start somewhere along the wind, so the first frame is already a sky.
-  const origin = performance.now() - 40_000;
-
-  const apply = (next: CloudColors) => {
-    gl.uniform3fv(uLit, next.lit);
-    gl.uniform3fv(uShade, next.shade);
-    gl.uniform1f(uStrength, next.strength);
-    gl.uniform3fv(uSky, next.sky);
-    gl.uniform1f(uSkyAlpha, next.skyAlpha);
-  };
-  apply(colors);
+  const origin = performance.now() - 60_000;
 
   const resize = () => {
     const width = Math.max(1, Math.round(canvas.clientWidth * SCALE));
     const height = Math.max(1, Math.round(canvas.clientHeight * SCALE));
     if (width === canvas.width && height === canvas.height) return;
-    canvas.width = width;
-    canvas.height = height;
-    gl.viewport(0, 0, width, height);
-    gl.uniform2f(uRes, width, height);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    // A tall phone screen sees a narrow slice; widen the view so clouds still cross it.
+    camera.fov = camera.aspect < 1 ? 62 : 46;
+    camera.updateProjectionMatrix();
   };
   resize();
 
   const draw = (now: number) => {
     frame = 0;
     schedule();
-    if (now - last < FRAME_MS) return;
+    if (lost || now - last < FRAME_MS) return;
     last = now;
-    pointer.x += (target.x - pointer.x) * 0.04;
-    pointer.y += (target.y - pointer.y) * 0.04;
-    gl.uniform1f(uTime, (now - origin) / 1000);
-    gl.uniform2f(uPointer, pointer.x, pointer.y);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    pointer.x += (target.x - pointer.x) * 0.045;
+    pointer.y += (target.y - pointer.y) * 0.045;
+    const time = (now - origin) / 1000;
+    uniforms.uTime.value = time;
+    // The camera leans with the pointer, sinks a little as the page scrolls,
+    // and never quite holds still.
+    const scrolled = Math.min(1, window.scrollY / Math.max(1, canvas.clientHeight));
+    camera.position.set(
+      home.x + pointer.x * 0.9 + Math.sin(time * 0.11) * 0.25,
+      home.y + pointer.y * 0.5 - scrolled * 1.6 + Math.sin(time * 0.17) * 0.12,
+      home.z - scrolled * 1.2,
+    );
+    camera.lookAt(pointer.x * 0.3, 1.4 - scrolled * 0.8, -12);
+    renderer.render(scene, camera);
     if (!started) {
       started = true;
       onFirstFrame();
@@ -222,10 +303,24 @@ export function startClouds(canvas: HTMLCanvasElement, colors: CloudColors, onFi
   observer.observe(canvas);
   const onVisibility = () => schedule();
   document.addEventListener('visibilitychange', onVisibility);
+  // A phone may take the GPU away from a background tab; stop drawing until it returns.
+  const onLost = (event: Event) => {
+    event.preventDefault();
+    lost = true;
+  };
+  const onRestored = () => {
+    lost = false;
+  };
+  canvas.addEventListener('webglcontextlost', onLost);
+  canvas.addEventListener('webglcontextrestored', onRestored);
   schedule();
 
   return {
-    setColors: apply,
+    setColors(next) {
+      uniforms.uLit.value.set(...next.lit);
+      uniforms.uShade.value.set(...next.shade);
+      uniforms.uStrength.value = next.strength;
+    },
     aim(x, y) {
       if (!canvas.clientWidth || !canvas.clientHeight) return;
       target.x = Math.max(-1, Math.min(1, (x / canvas.clientWidth) * 2 - 1));
@@ -236,11 +331,14 @@ export function startClouds(canvas: HTMLCanvasElement, colors: CloudColors, onFi
       cancelAnimationFrame(frame);
       observer.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
-      gl.deleteBuffer(buffer);
-      gl.deleteProgram(program);
-      gl.deleteShader(vertex);
-      gl.deleteShader(fragment);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+      quad.dispose();
+      geometry.dispose();
+      material.dispose();
+      map.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
     },
   };
 }
