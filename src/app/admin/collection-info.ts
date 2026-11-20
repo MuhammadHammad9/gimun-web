@@ -93,6 +93,7 @@ export const FIELD_LABELS: Record<string, string> = {
   photoZoom: 'Photo zoom',
   photo: 'Photo',
   image: 'Image',
+  video: 'Featured video',
   logo: 'Logo',
   bio: 'Short biography',
   links: 'Links',

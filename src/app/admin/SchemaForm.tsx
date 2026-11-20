@@ -4,7 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { FIELD_LABELS } from './collection-info';
 import { MediaField } from './MediaField';
 
-export type Schema = { type?: string | string[]; properties?: Record<string, Schema>; items?: Schema; enum?: string[]; optionLabels?: Record<string,string>; anyOf?: Schema[]; required?: string[]; format?: string; default?: unknown; minimum?: number; maximum?: number; minLength?:number; maxLength?:number; description?:string; readOnly?:boolean; media?: 'image' | 'file' };
+export type Schema = { type?: string | string[]; properties?: Record<string, Schema>; items?: Schema; enum?: string[]; optionLabels?: Record<string,string>; anyOf?: Schema[]; required?: string[]; format?: string; default?: unknown; minimum?: number; maximum?: number; minLength?:number; maxLength?:number; description?:string; readOnly?:boolean; media?: 'image' | 'file' | 'video' };
 
 export function emptyValue(schema: Schema): unknown {
   if (schema.default !== undefined) return schema.default;

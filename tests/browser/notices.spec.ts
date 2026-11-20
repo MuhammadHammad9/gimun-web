@@ -15,8 +15,16 @@ test('losing and regaining the connection is announced, and Escape dismisses a n
   // it can still appear after the connection drops.
   await page.mouse.wheel(0, 300);
   await page.waitForTimeout(2500);
-  await context.setOffline(true);
   const toast = page.locator('.site-toast [role="status"]');
+  // Within two weeks of a deadline (or a week of an announcement) the live
+  // content shows a reminder first, and other notices queue behind it.
+  // Dismiss those so this test is about the connection notices alone.
+  for (let i = 0; i < 4 && (await toast.count()) > 0; i++) {
+    await toast.first().focus();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+  }
+  await context.setOffline(true);
   await expect(toast).toContainText("You're offline");
   await context.setOffline(false);
   await expect(toast).toContainText('Back online');

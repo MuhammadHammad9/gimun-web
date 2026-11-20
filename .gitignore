@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*.local
+.env
 !.env.example
 
 # Windows
@@ -98,4 +99,3 @@ data/submission-counter.json
 /*_extracted.txt
 /artifacts/
 /.next-admin-test/
-config.bat

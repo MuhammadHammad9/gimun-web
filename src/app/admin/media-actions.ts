@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
 import { requirePermission } from '@/lib/server/admin/auth';
 import { database } from '@/lib/server/supabase';
-const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'} as const;
+const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf','video/mp4':'mp4','video/webm':'webm'} as const;
 export type UploadedMedia={url:string;alt:string;size:number;mime:string;path:string};
 /**
  * Every action returns `{ error }` instead of throwing. In a production build
@@ -20,16 +20,18 @@ class MediaError extends Error{}
 // accept retry/delete requests from an older admin tab. Keep the contract
 // strict without rejecting those already-created flat object names.
 const mediaPath=z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,255}$/,'Invalid media path.');
-const MEDIA_LIMITS={image:5*1024*1024,pdf:25*1024*1024} as const;
-const uploadInput=z.object({mime:z.enum(['image/jpeg','image/png','image/webp','application/pdf']),size:z.number().int().positive(),alt:z.string().trim().min(1,'Add a short description so this file is easy to find and accessible.').max(500)});
+// Videos are stored and served exactly as uploaded (no re-encoding), so their limit is higher.
+const MEDIA_LIMITS={image:5*1024*1024,pdf:25*1024*1024,video:200*1024*1024} as const;
+const limitOf=(mime:string)=>mime==='application/pdf'?MEDIA_LIMITS.pdf:mime.startsWith('video/')?MEDIA_LIMITS.video:MEDIA_LIMITS.image;
+const uploadInput=z.object({mime:z.enum(['image/jpeg','image/png','image/webp','application/pdf','video/mp4','video/webm']),size:z.number().int().positive(),alt:z.string().trim().min(1,'Add a short description so this file is easy to find and accessible.').max(500)});
 function safePathOf(path:unknown){const parsed=mediaPath.safeParse(path);if(!parsed.success)throw new MediaError('Invalid media path.');return parsed.data;}
 async function writer(){try{return await requirePermission('media',true);}catch(error){unstable_rethrow(error);throw new MediaError('You do not have permission to manage media. Sign in again or ask an owner for access.');}}
 export async function startUpload(input:unknown):Promise<MediaResult<{path:string;token:string}>>{
   try{
     const user=await writer();
     const parsed=uploadInput.safeParse(input);
-    if(!parsed.success)throw new MediaError('Choose a JPEG, PNG, WebP or PDF file and add a description.');
-    if(parsed.data.size>(parsed.data.mime==='application/pdf'?MEDIA_LIMITS.pdf:MEDIA_LIMITS.image))throw new MediaError('File is too large. Images: 5 MB; PDFs: 25 MB.');
+    if(!parsed.success)throw new MediaError('Choose a JPEG, PNG, WebP, PDF, MP4 or WebM file and add a description.');
+    if(parsed.data.size>limitOf(parsed.data.mime))throw new MediaError('File is too large. Images: 5 MB; PDFs: 25 MB; videos: 200 MB.');
     // Random object name only: public URLs must not reveal which admin uploaded the file.
     const path=`${randomUUID()}.${types[parsed.data.mime]}`;
     const db=database();const {data,error}=await db.storage.from('media').createSignedUploadUrl(path,{upsert:false});
