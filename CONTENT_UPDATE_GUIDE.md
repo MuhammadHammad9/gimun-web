@@ -12,7 +12,13 @@ Resources can be picked by name from committee/category forms. Media users can u
 
 ### Featured video on the home page
 
-Open **Page copy → Home · What it asks of you**, upload or choose a video in **Featured video**, and publish. It plays muted and on a loop behind that section's text, with play/pause and full-screen buttons. The file is played exactly as uploaded (never re-compressed), so export a well-compressed MP4 (H.264) or WebM: 1080p at 6–10 Mbit/s looks sharp and loads quickly. The **Image** field of the same entry, if set, is shown while the video loads. Remove the video to return the section to plain text.
+Open **Page text → Home · What it asks of you**, upload or choose a video in **Featured video**, optionally give it a **Featured video title** (shown in the player), and publish. To add more, use **More videos → Add video**: a **Video file** and an optional **Title** each, up to five. The featured video plays first.
+
+- The video plays on a loop behind that section's text. Sound comes on while a visitor is on the section and goes off as soon as they scroll away. Browsers only allow sound after a visitor has clicked, tapped or pressed a key on the page, so until then it plays muted and offers **Tap for sound**. A visitor who mutes it stays muted for the rest of the visit.
+- With more than one video, arrow buttons switch between them. The next video loads and starts behind the site's maroon curtain, which then lifts; the text stays where it is.
+- The expand button opens a player window with sound: play/pause, seek, volume, previous/next, the list of videos, full screen, and **Leave** (or Escape) to return to the same place on the page.
+- Files play exactly as uploaded (never re-compressed), so export a well-compressed MP4 (H.264) or WebM: 1080p at 6–10 Mbit/s looks sharp and loads quickly. Keep the subject on the right half of the frame; the text sits on the left over a dark tint. The entry's **Image**, if set, shows while the first video loads.
+- Remove every video to return the section to plain text.
 
 ## Settings and facts
 

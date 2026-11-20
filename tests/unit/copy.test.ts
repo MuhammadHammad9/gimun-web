@@ -73,24 +73,40 @@ describe('page copy rules', () => {
   });
 });
 
-describe('featured video field', () => {
+describe('featured video fields', () => {
   const entry = { id: 'home-asks', page: 'home' as const, label: 'Home · What it asks of you' };
   const accepts = (video: string) => registry.copy.safeParse({ ...entry, video }).success;
+  const acceptsMore = (file: string) => registry.copy.safeParse({ ...entry, videos: [{ file }] }).success;
 
   it('is optional, so every saved entry from before it existed stays valid', () => {
     expect(registry.copy.safeParse(entry).success).toBe(true);
     expect(accepts('')).toBe(true);
   });
 
+  it('keeps an entry saved by the first release exactly as it was', () => {
+    const saved = { ...entry, kicker: 'What it asks of you', body: 'Text', image: '/images/a.webp', video: '/videos/opening.mp4' };
+    const parsed = registry.copy.safeParse(saved);
+    expect(parsed.success).toBe(true);
+    expect(parsed.data).toEqual(saved);
+  });
+
+  it('adds up to five more videos, each with a file and an optional title', () => {
+    expect(acceptsMore('')).toBe(false);
+    expect(registry.copy.safeParse({ ...entry, video: '/videos/a.mp4', videoTitle: 'Highlights', videos: [{ file: '/videos/b.mp4', title: 'Opening ceremony' }, { file: '/videos/c.webm' }] }).success).toBe(true);
+    expect(registry.copy.safeParse({ ...entry, videos: Array.from({ length: 6 }, () => ({ file: '/videos/a.mp4' })) }).success).toBe(false);
+  });
+
   it('takes MP4 or WebM from this site or its media bucket only', () => {
     const before = process.env.NEXT_PUBLIC_SUPABASE_URL;
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://project.supabase.co';
     try {
-      expect(accepts('/videos/opening.mp4')).toBe(true);
-      expect(accepts('https://project.supabase.co/storage/v1/object/public/media/a.webm')).toBe(true);
-      expect(accepts('https://project.supabase.co/storage/v1/object/public/media/a.png')).toBe(false);
-      expect(accepts('https://elsewhere.example/a.mp4')).toBe(false);
-      expect(accepts('//elsewhere.example/a.mp4')).toBe(false);
+      for (const check of [accepts, acceptsMore]) {
+        expect(check('/videos/opening.mp4')).toBe(true);
+        expect(check('https://project.supabase.co/storage/v1/object/public/media/a.webm')).toBe(true);
+        expect(check('https://project.supabase.co/storage/v1/object/public/media/a.png')).toBe(false);
+        expect(check('https://elsewhere.example/a.mp4')).toBe(false);
+        expect(check('//elsewhere.example/a.mp4')).toBe(false);
+      }
     } finally {
       if (before === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
       else process.env.NEXT_PUBLIC_SUPABASE_URL = before;

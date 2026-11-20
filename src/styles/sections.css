@@ -1026,12 +1026,19 @@
   }
 }
 
+/* Two slots: the visible video and, while switching, the next one loading. */
 .feature-video__video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--dur-surface) var(--ease-brand);
+}
+
+.feature-video__video[data-active] {
+  opacity: 1;
 }
 
 .feature-video__shade {
@@ -1043,7 +1050,6 @@
   background:
     linear-gradient(90deg, rgb(68 12 7 / 0.92) 0%, rgb(68 12 7 / 0.84) 40%, rgb(68 12 7 / 0.62) 65%, rgb(68 12 7 / 0.35) 100%),
     linear-gradient(0deg, rgb(20 3 2 / 0.5) 0%, rgb(20 3 2 / 0) 40%);
-  transition: opacity var(--dur-ui) var(--ease-brand);
 }
 
 .feature-video__controls {
@@ -1054,7 +1060,37 @@
   top: clamp(1rem, 3vw, 2rem);
   right: max(var(--gutter), calc((100% - var(--container-page)) / 2 + var(--gutter)));
   display: flex;
-  gap: 0.625rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.feature-video__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-right: 0.375rem;
+  padding: 0.1875rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: rgb(20 3 2 / 0.35);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.feature-video__nav .feature-video__button {
+  width: 2.375rem;
+  height: 2.375rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.feature-video__count {
+  min-width: 4.25rem;
+  color: var(--color-text-2);
+  font: 500 0.75rem / 1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .feature-video__button {
@@ -1072,7 +1108,8 @@
   transition:
     background-color var(--dur-ui) var(--ease-brand),
     border-color var(--dur-ui) var(--ease-brand),
-    transform var(--dur-ui) var(--ease-brand);
+    transform var(--dur-ui) var(--ease-brand),
+    opacity var(--dur-ui) var(--ease-brand);
 }
 
 .feature-video__button:hover {
@@ -1084,42 +1121,97 @@
   transform: scale(0.95);
 }
 
-.feature-video__button:focus-visible {
+.feature-video__button:disabled {
+  cursor: progress;
+  opacity: 0.55;
+}
+
+.feature-video__button:focus-visible,
+.feature-video__tap:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-/* Full screen: the whole frame, no tint, nothing behind it. */
-.feature-video[data-fullscreen] {
-  background: #000;
+/* The way into the player window, set apart from the inline controls. */
+.feature-video__button--open {
+  border-color: rgb(236 216 183 / 0.55);
+  background: rgb(236 216 183 / 0.14);
 }
 
-.feature-video[data-fullscreen] .feature-video__media {
-  border-radius: 0;
-  background: #000;
-  animation: none;
-  transform: none;
+/* "Tap for sound" and "Now playing", under the controls. */
+.feature-video__notes {
+  position: absolute;
+  z-index: 1;
+  top: calc(clamp(1rem, 3vw, 2rem) + 3.375rem);
+  right: max(var(--gutter), calc((100% - var(--container-page)) / 2 + var(--gutter)));
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
 }
 
-.feature-video[data-fullscreen] .feature-video__video {
-  object-fit: contain;
+.feature-video__tap,
+.feature-video__caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(22rem, calc(100vw - 2 * var(--gutter)));
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+  background: rgb(20 3 2 / 0.6);
+  color: var(--color-text);
+  font: 500 0.8125rem / 1.2 var(--font-body);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: feature-note-in var(--dur-surface) var(--ease-lift) both;
 }
 
-.feature-video[data-fullscreen] .feature-video__shade {
-  opacity: 0;
+.feature-video__tap {
+  pointer-events: auto;
+  cursor: pointer;
+  border-color: rgb(236 216 183 / 0.6);
 }
 
-/* Like any player in full screen: bottom right. */
-.feature-video[data-fullscreen] .feature-video__controls {
-  top: auto;
-  right: clamp(1rem, 3vw, 2rem);
-  bottom: clamp(1rem, 3vw, 2rem);
+.feature-video__tap svg {
+  animation: feature-sound-pulse 1.6s var(--ease-brand) infinite;
 }
 
-/* The page under a full-screen video must not scroll (wheel, keys or touch). */
-html.is-video-fullscreen,
-html.is-video-fullscreen body {
+.feature-video__caption {
   overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.feature-video__caption span {
+  color: var(--color-text-3);
+  font: 500 0.6875rem / 1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@keyframes feature-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes feature-sound-pulse {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+/* The page under the player window must not scroll (wheel, keys or touch). */
+html.is-video-open,
+html.is-video-open body {
+  overflow: hidden;
+}
+
+/* The reserved scrollbar gutter shows the root's background: dark, like the
+   dimmed page, rather than a cream strip beside the window. */
+html.is-video-open {
+  background-color: #0a0201;
 }
 
 @media (max-width: 767px) {
@@ -1127,10 +1219,740 @@ html.is-video-fullscreen body {
   .feature-video__shade {
     background: linear-gradient(0deg, rgb(68 12 7 / 0.9), rgb(68 12 7 / 0.78));
   }
+
+  .feature-video__controls {
+    gap: 0.375rem;
+  }
+
+  .feature-video__button {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .feature-video__nav {
+    margin-right: 0.125rem;
+  }
+
+  .feature-video__nav .feature-video__button {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .feature-video__count {
+    min-width: 3.25rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0.02em;
+  }
+
+  .feature-video__notes {
+    top: calc(clamp(1rem, 3vw, 2rem) + 3rem);
+  }
+}
+
+/* --- Video curtain -----------------------------------------------------------
+   The page curtain's "stagger wipe", inside a video only: maroon panels rise
+   over it, the next video starts behind them, and they carry on upward. */
+.video-curtain {
+  --curtain-a: #2b0806;
+  --curtain-b: #220604;
+  --curtain-edge: rgba(236, 216, 183, 0.34);
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.video-curtain:not([data-phase="idle"]) {
+  visibility: visible;
+}
+
+.video-curtain__panels {
+  position: absolute;
+  inset: -1px 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.video-curtain__panel {
+  height: 100%;
+  margin-inline: -0.5px;
+  background: var(--curtain-a);
+  box-shadow:
+    inset 0 1px 0 var(--curtain-edge),
+    inset 0 -1px 0 var(--curtain-edge);
+  transform: translateY(100%);
+}
+
+.video-curtain__panel:nth-child(even) {
+  background: var(--curtain-b);
+}
+
+.video-curtain:not([data-phase="idle"]) .video-curtain__panel {
+  will-change: transform;
+}
+
+/* Only when the next video takes a moment to arrive. */
+.video-curtain__loader {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -1.125rem 0 0 -1.125rem;
+  border: 2px solid rgb(236 216 183 / 0.22);
+  border-top-color: #ecd8b7;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity var(--dur-ui) var(--ease-brand);
+}
+
+.video-curtain[data-phase="loading"] .video-curtain__loader {
+  opacity: 1;
+  animation: video-spin 0.9s linear infinite;
+}
+
+.video-curtain__copy {
+  position: absolute;
+  left: clamp(1.25rem, 4vw, 3rem);
+  right: clamp(1.25rem, 4vw, 3rem);
+  bottom: clamp(1.5rem, 8%, 4rem);
+}
+
+.video-curtain__mask {
+  overflow: hidden;
+}
+
+.video-curtain__mask:first-child {
+  margin-bottom: 0.625rem;
+}
+
+.video-curtain__line {
+  display: block;
+  transform: translateY(110%);
+}
+
+.video-curtain__section {
+  color: rgba(236, 216, 183, 0.78);
+  font: 500 var(--text-meta) / 1.4 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.video-curtain__title {
+  color: #fffdf9;
+  font: 600 clamp(1.75rem, 4.5vw, 3.75rem) / 1 var(--font-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+@keyframes video-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Same panel counts as the page curtain (its script animates that many). */
+@media (max-width: 1023px) {
+  .video-curtain__panels {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .video-curtain__panel:nth-child(5) {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .video-curtain__panels {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .video-curtain__panel:nth-child(4) {
+    display: none;
+  }
+}
+
+/* --- Player window -----------------------------------------------------------
+   The featured video in a window of its own, like a streaming player. Deep
+   lacquer maroon, cream type and lines: the site's own palette, in the dark. */
+.player {
+  --player-bg: #160403;
+  --player-surface: #1f0705;
+  --player-cream: #ecd8b7;
+  /* Always the dark palette: the window sits outside any dark section, and
+     the light theme's ink would vanish against it. */
+  --color-text: #fffdf9;
+  --color-text-2: rgba(236, 216, 183, 0.88);
+  --color-text-3: rgba(236, 216, 183, 0.72);
+  --color-text-4: rgba(236, 216, 183, 0.6);
+  --color-line: rgba(236, 216, 183, 0.18);
+  --color-line-2: rgba(236, 216, 183, 0.38);
+  --color-line-3: rgba(236, 216, 183, 0.6);
+  color-scheme: dark;
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  /* Viewport units: a reserved scrollbar gutter must not leave a strip. */
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: clamp(0.75rem, 3vw, 2.5rem);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.player[open] {
+  display: grid;
+  place-items: center;
+}
+
+.player::backdrop {
+  background: transparent;
+}
+
+.player__backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 35%, rgb(94 18 5 / 0.5), transparent 70%),
+    rgb(10 2 1 / 0.88);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  backdrop-filter: blur(16px) saturate(1.15);
+}
+
+.player__window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(72rem, 100%);
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid rgb(236 216 183 / 0.16);
+  border-radius: var(--radius-card);
+  background: var(--player-bg);
+  box-shadow:
+    0 40px 120px -24px rgb(0 0 0 / 0.75),
+    0 0 0 1px rgb(0 0 0 / 0.4),
+    inset 0 1px 0 rgb(236 216 183 / 0.08);
+  transform-origin: 0 0;
+}
+
+.player__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.875rem 0.875rem 0.875rem 1.25rem;
+  border-bottom: 1px solid rgb(236 216 183 / 0.1);
+  background: linear-gradient(180deg, var(--player-surface), var(--player-bg));
+}
+
+.player__heading {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.player__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-text-3);
+  font: 500 0.6875rem / 1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.player__dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: #e11d48;
+  box-shadow: 0 0 0 3px rgb(225 29 72 / 0.22);
+}
+
+.player__count {
+  padding-left: 0.5rem;
+  border-left: 1px solid rgb(236 216 183 / 0.2);
+  color: var(--color-text-2);
+}
+
+.player__title {
+  overflow: hidden;
+  color: var(--color-text);
+  font: 600 clamp(1rem, 1.6vw, 1.25rem) / 1.2 var(--font-display);
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.player__leave {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 0.5rem 0 0.875rem;
+  border: 1px solid rgb(236 216 183 / 0.3);
+  border-radius: 999px;
+  background: rgb(236 216 183 / 0.06);
+  color: var(--color-text);
+  font: 600 0.875rem / 1 var(--font-body);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-ui) var(--ease-brand),
+    border-color var(--dur-ui) var(--ease-brand);
+}
+
+.player__leave:hover {
+  border-color: rgb(236 216 183 / 0.6);
+  background: rgb(236 216 183 / 0.14);
+}
+
+.player__leave kbd {
+  padding: 0.25rem 0.4375rem;
+  border: 1px solid rgb(236 216 183 / 0.22);
+  border-radius: 0.4375rem;
+  color: var(--color-text-3);
+  font: 500 0.6875rem / 1 var(--font-mono);
+}
+
+.player__screen {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100svh - 2 * clamp(0.75rem, 3vw, 2.5rem) - 4.25rem);
+  background: #000;
+}
+
+.player__video,
+.player__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.player__frame {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.player[data-idle] .player__screen {
+  cursor: none;
+}
+
+.player__spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  margin: -1.5rem 0 0 -1.5rem;
+  color: var(--player-cream);
+  pointer-events: none;
+}
+
+.player__spinner svg {
+  width: 100%;
+  height: 100%;
+  animation: video-spin 0.9s linear infinite;
+}
+
+.player__bigplay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: -2.25rem 0 0 -2.25rem;
+  border: 1px solid rgb(236 216 183 / 0.5);
+  border-radius: 50%;
+  background: rgb(22 4 3 / 0.55);
+  color: var(--color-text);
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: feature-note-in var(--dur-ui) var(--ease-lift) both;
+  transition: transform var(--dur-ui) var(--ease-brand), background-color var(--dur-ui) var(--ease-brand);
+}
+
+.player__bigplay:hover {
+  transform: scale(1.06);
+  background: rgb(94 18 5 / 0.7);
+}
+
+.player__bigplay svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  translate: 2px 0;
+}
+
+.player__unmute {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid rgb(236 216 183 / 0.6);
+  border-radius: 999px;
+  background: rgb(22 4 3 / 0.75);
+  color: var(--color-text);
+  font: 600 0.875rem / 1 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* Controls over the bottom of the picture; they hide while it plays untouched. */
+.player__controls {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  display: grid;
+  gap: 0.375rem;
+  padding: 2.5rem 1rem 0.75rem;
+  background: linear-gradient(180deg, transparent, rgb(10 2 1 / 0.55) 40%, rgb(10 2 1 / 0.9));
+  transition:
+    opacity var(--dur-surface) var(--ease-brand),
+    transform var(--dur-surface) var(--ease-brand);
+}
+
+.player[data-idle] .player__controls,
+.player[data-switching] .player__controls {
+  opacity: 0;
+  transform: translateY(0.5rem);
+  pointer-events: none;
+}
+
+/* While switching, the curtain's title has the picture to itself. */
+.player .video-curtain__copy {
+  bottom: clamp(1.5rem, 12%, 5rem);
+}
+
+.player__row,
+.player__group,
+.player__volume {
+  display: flex;
+  align-items: center;
+}
+
+.player__row {
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.player__group {
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.player__control {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-brand), opacity var(--dur-micro) var(--ease-brand);
+}
+
+.player__control svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.player__control:hover {
+  background: rgb(236 216 183 / 0.12);
+}
+
+.player__control:disabled {
+  cursor: progress;
+  opacity: 0.5;
+}
+
+.player__time {
+  margin-left: 0.5rem;
+  color: var(--color-text-2);
+  font: 500 0.75rem / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Range inputs: a cream fill over the buffered and empty track. */
+.player__seek,
+.player__level {
+  --track: rgb(236 216 183 / 0.18);
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.player__seek {
+  width: 100%;
+}
+
+.player__level {
+  width: 0;
+  opacity: 0;
+  transition:
+    width var(--dur-ui) var(--ease-brand),
+    opacity var(--dur-ui) var(--ease-brand);
+}
+
+.player__volume:hover .player__level,
+.player__volume:focus-within .player__level {
+  width: 5.5rem;
+  margin: 0 0.5rem 0 0.25rem;
+  opacity: 1;
+}
+
+.player__seek::-webkit-slider-runnable-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--player-cream) var(--progress), rgb(236 216 183 / 0.38) var(--progress) var(--loaded), var(--track) var(--loaded));
+  transition: height var(--dur-micro) var(--ease-brand);
+}
+
+.player__level::-webkit-slider-runnable-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--player-cream) var(--progress), var(--track) var(--progress));
+}
+
+.player__seek:hover::-webkit-slider-runnable-track {
+  height: 0.375rem;
+}
+
+.player__seek::-moz-range-track,
+.player__level::-moz-range-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.player__seek::-moz-range-progress,
+.player__level::-moz-range-progress {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--player-cream);
+}
+
+.player__seek::-webkit-slider-thumb,
+.player__level::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: -0.3125rem;
+  border: 0;
+  border-radius: 50%;
+  background: #fffdf9;
+  box-shadow: 0 0 0 4px rgb(225 29 72 / 0.28);
+  transition: transform var(--dur-micro) var(--ease-brand);
+}
+
+.player__seek:not(:hover, :focus-visible)::-webkit-slider-thumb {
+  transform: scale(0.6);
+}
+
+.player__seek::-moz-range-thumb,
+.player__level::-moz-range-thumb {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 0;
+  border-radius: 50%;
+  background: #fffdf9;
+}
+
+.player__leave:focus-visible,
+.player__control:focus-visible,
+.player__bigplay:focus-visible,
+.player__unmute:focus-visible,
+.player__item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.player__seek:focus-visible,
+.player__level:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* The playlist, when there is more than one video. */
+.player__list {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  list-style: none;
+  border-top: 1px solid rgb(236 216 183 / 0.1);
+  scrollbar-width: thin;
+}
+
+.player__item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 13rem;
+  max-width: 20rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgb(236 216 183 / 0.12);
+  border-radius: 0.875rem;
+  background: rgb(236 216 183 / 0.03);
+  color: var(--color-text-2);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-ui) var(--ease-brand),
+    background-color var(--dur-ui) var(--ease-brand),
+    color var(--dur-ui) var(--ease-brand);
+}
+
+.player__item:hover {
+  border-color: rgb(236 216 183 / 0.3);
+  color: var(--color-text);
+}
+
+.player__item[aria-current] {
+  border-color: rgb(236 216 183 / 0.55);
+  background: linear-gradient(135deg, rgb(94 18 5 / 0.55), rgb(43 8 6 / 0.55));
+  color: var(--color-text);
+}
+
+.player__item:disabled {
+  cursor: progress;
+}
+
+.player__item-number {
+  color: var(--color-text-4);
+  font: 500 0.75rem / 1 var(--font-mono);
+}
+
+.player__item[aria-current] .player__item-number {
+  color: #e11d48;
+}
+
+.player__item-title {
+  flex: 1;
+  overflow: hidden;
+  font: 600 0.875rem / 1.25 var(--font-body);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.player__item-state {
+  color: var(--player-cream);
+  font: 500 0.625rem / 1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Full screen: the picture takes everything; the bar stays on top. */
+.player__window:fullscreen {
+  width: 100%;
+  max-height: none;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.player__window:fullscreen .player__screen {
+  flex: 1;
+  aspect-ratio: auto;
+  max-height: none;
+}
+
+.player__window:fullscreen .player__list {
+  display: none;
+}
+
+/* Phones: the window is the whole screen, the picture at the top. */
+@media (max-width: 639px) {
+  .player {
+    padding: 0;
+  }
+
+  .player__window {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .player__bar {
+    padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem 0.75rem 1rem;
+  }
+
+  .player__leave kbd {
+    display: none;
+  }
+
+  .player__screen {
+    max-height: none;
+  }
+
+  .player__controls {
+    padding: 2rem 0.5rem 0.5rem;
+  }
+
+  .player__volume .player__level {
+    display: none;
+  }
+
+  .player__list {
+    flex-direction: column;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .player__item {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+  }
+}
+
+/* No hover on touch screens: the volume follows the device buttons. */
+@media (hover: none) {
+  .player__level {
+    display: none;
+  }
 }
 
 @media print {
-  .feature-video {
+  .feature-video,
+  .player {
     display: none;
   }
 }

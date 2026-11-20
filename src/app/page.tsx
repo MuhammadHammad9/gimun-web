@@ -14,7 +14,7 @@ import { TransitionLink as Link } from '@/components/motion/TransitionLink';
 import { ChapterHead, ChapterKicker } from '@/components/sections/Chapter';
 import { Closing } from '@/components/sections/Closing';
 import { DeadlineClock } from '@/components/sections/DeadlineClock';
-import { FeatureVideo } from '@/components/sections/FeatureVideo';
+import { FeatureVideoLazy } from '@/components/sections/FeatureVideoLazy';
 import { Door } from '@/components/sections/Door';
 import { CasePlacard, CommitteePlacard, seatsOpen } from '@/components/sections/Placards';
 import { TrackKey, trackDot } from '@/components/sections/TrackKey';
@@ -65,6 +65,10 @@ export default async function Home() {
   const choice = copy('home-choice');
   const inside = copy('home-inside');
   const asks = copy('home-asks');
+  // The featured video first (as saved since it shipped), then any more videos.
+  const askClips = [{ src: asks.video ?? '', title: asks.videoTitle }, ...(asks.videos ?? []).map((clip) => ({ src: clip.file, title: clip.title }))]
+    .filter((clip) => clip.src)
+    .map((clip) => ({ src: clip.src, title: clip.title?.trim() || undefined }));
   const week = copy('home-week');
   const clock = copy('home-clock');
   const prepare = copy('home-prepare');
@@ -283,12 +287,14 @@ export default async function Home() {
       {!inside.hidden && delegations.length > 0 && <Marquee items={delegations} label="Countries represented in committee" />}
 
       {/* 03 What it asks of you */}
-      {/* With a featured video set in the admin, it plays behind the text;
-          without one the section is exactly as before. */}
+      {/* With featured videos set in the admin, they play behind the text;
+          without any the section is exactly as before. */}
       {!asks.hidden && (
-      <section className={asks.video ? 'sheet sheet--video tone-crest' : 'sheet tone-crest'} aria-labelledby="asks-title">
+      <section className={askClips.length ? 'sheet sheet--video tone-crest' : 'sheet tone-crest'} aria-labelledby="asks-title">
         <div className="sheet__ground" aria-hidden="true" />
-        {asks.video && <FeatureVideo src={asks.video} poster={asks.image} label="Featured video" />}
+        {askClips.length > 0 && (
+          <FeatureVideoLazy key={askClips.map((clip) => clip.src).join('|')} clips={askClips} poster={asks.image} label="Featured video" heading={asks.kicker || 'What it asks of you'} />
+        )}
         <div className="wrap">
           <ChapterKicker chapter={chapter['home-asks']!} act={asks.kicker ?? ''} target="asks-title" />
           <h2 id="asks-title" className="sr-only">
