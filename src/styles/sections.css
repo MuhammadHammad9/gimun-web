@@ -992,6 +992,149 @@
   background: transparent;
 }
 
+/* --- Featured video (behind a sheet's text) -------------------------------
+   The video fills the sheet's ground and widens with it. A tint in the
+   tone's own colour, heaviest on the reading side, keeps the scrubbed text
+   legible over any footage. The video file itself is never altered. */
+.sheet--video {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(34rem, 92svh, 60rem);
+}
+
+.feature-video {
+  position: absolute;
+  inset: 0;
+}
+
+.feature-video__media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: var(--radius-sheet);
+  background: var(--tone-bg);
+  transform-origin: 50% 0%;
+}
+
+@supports (animation-timeline: view()) {
+  .feature-video__media {
+    animation: sheet-widen linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 30%;
+  }
+}
+
+.feature-video__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.feature-video__shade {
+  position: absolute;
+  inset: 0;
+  /* The crest maroon (--tone-crest) as plain rgb: color-mix() over a custom
+     property gets an opaque fallback from the CSS compiler, which would hide
+     the video in browsers without color-mix. */
+  background:
+    linear-gradient(90deg, rgb(68 12 7 / 0.92) 0%, rgb(68 12 7 / 0.84) 40%, rgb(68 12 7 / 0.62) 65%, rgb(68 12 7 / 0.35) 100%),
+    linear-gradient(0deg, rgb(20 3 2 / 0.5) 0%, rgb(20 3 2 / 0) 40%);
+  transition: opacity var(--dur-ui) var(--ease-brand);
+}
+
+.feature-video__controls {
+  position: absolute;
+  z-index: 1;
+  /* Top right, in line with the content edge: the bottom corners belong to
+     the fixed notice toast and the back-to-top button, the left to the rail. */
+  top: clamp(1rem, 3vw, 2rem);
+  right: max(var(--gutter), calc((100% - var(--container-page)) / 2 + var(--gutter)));
+  display: flex;
+  gap: 0.625rem;
+}
+
+.feature-video__button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+  background: rgb(20 3 2 / 0.45);
+  color: var(--color-text);
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition:
+    background-color var(--dur-ui) var(--ease-brand),
+    border-color var(--dur-ui) var(--ease-brand),
+    transform var(--dur-ui) var(--ease-brand);
+}
+
+.feature-video__button:hover {
+  border-color: var(--color-line-3);
+  background: rgb(20 3 2 / 0.65);
+}
+
+.feature-video__button:active {
+  transform: scale(0.95);
+}
+
+.feature-video__button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Full screen: the whole frame, no tint, nothing behind it. */
+.feature-video[data-fullscreen] {
+  background: #000;
+}
+
+.feature-video[data-fullscreen] .feature-video__media {
+  border-radius: 0;
+  background: #000;
+  animation: none;
+  transform: none;
+}
+
+.feature-video[data-fullscreen] .feature-video__video {
+  object-fit: contain;
+}
+
+.feature-video[data-fullscreen] .feature-video__shade {
+  opacity: 0;
+}
+
+/* Like any player in full screen: bottom right. */
+.feature-video[data-fullscreen] .feature-video__controls {
+  top: auto;
+  right: clamp(1rem, 3vw, 2rem);
+  bottom: clamp(1rem, 3vw, 2rem);
+}
+
+/* The page under a full-screen video must not scroll (wheel, keys or touch). */
+html.is-video-fullscreen,
+html.is-video-fullscreen body {
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  /* The text runs the full width here, so the tint is even across it. */
+  .feature-video__shade {
+    background: linear-gradient(0deg, rgb(68 12 7 / 0.9), rgb(68 12 7 / 0.78));
+  }
+}
+
+@media print {
+  .feature-video {
+    display: none;
+  }
+}
+
 /* --- Four days -------------------------------------------------------------- */
 .days {
   position: relative;
@@ -1983,6 +2126,155 @@
   .marquee__list {
     flex-wrap: wrap;
     row-gap: 0.5rem;
+  }
+}
+
+/* --- Partner logos (SponsorStrip) ------------------------------------------
+   Fixed-width cells in two identical lanes; the track moves by one lane. */
+.sponsor-strip__row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.sponsor-strip__viewport {
+  flex: 1;
+  min-width: 0;
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+
+.sponsor-strip__track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--sponsor-duration, 40s) linear infinite;
+  will-change: transform;
+}
+
+/* Hover pauses only with a real pointer: on touch screens a tap leaves
+   :hover stuck, which froze the strip after any tap. */
+@media (hover: hover) {
+  .sponsor-strip__track:hover {
+    animation-play-state: paused;
+  }
+}
+
+.sponsor-strip__viewport:focus-within .sponsor-strip__track,
+.sponsor-strip__pause:checked ~ .sponsor-strip__row .sponsor-strip__track {
+  animation-play-state: paused;
+}
+
+.sponsor-strip__lane {
+  display: flex;
+  flex: none;
+}
+
+.sponsor-strip__cell {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 9rem;
+  height: 4.5rem;
+  padding-inline: 1.25rem;
+}
+
+.sponsor-strip__link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.5rem;
+}
+
+.sponsor-strip__link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.sponsor-strip__logo {
+  width: auto;
+  max-width: 100%;
+  height: 2.5rem;
+  object-fit: contain;
+  opacity: 0.72;
+  transition:
+    opacity var(--dur-ui) var(--ease-brand),
+    transform var(--dur-ui) var(--ease-brand);
+}
+
+.sponsor-strip__link:hover .sponsor-strip__logo,
+.sponsor-strip__link:focus-visible .sponsor-strip__logo {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.sponsor-strip__toggle {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-inline-end: var(--gutter);
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+  color: var(--color-text-2);
+  cursor: pointer;
+  transition: border-color var(--dur-ui) var(--ease-brand), color var(--dur-ui) var(--ease-brand);
+}
+
+.sponsor-strip__toggle:hover {
+  border-color: var(--color-line-3);
+  color: var(--color-text);
+}
+
+.sponsor-strip__pause:focus-visible ~ .sponsor-strip__row .sponsor-strip__toggle {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.sponsor-strip__icon-play,
+.sponsor-strip__pause:checked ~ .sponsor-strip__row .sponsor-strip__icon-pause {
+  display: none;
+}
+
+.sponsor-strip__pause:checked ~ .sponsor-strip__row .sponsor-strip__icon-play {
+  display: block;
+}
+
+@media (min-width: 640px) {
+  .sponsor-strip__cell {
+    width: 12rem;
+    height: 5rem;
+    padding-inline: 1.75rem;
+  }
+
+  .sponsor-strip__logo {
+    height: 2.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sponsor-strip__track {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+    animation: none;
+  }
+
+  .sponsor-strip__lane {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .sponsor-strip__lane[aria-hidden="true"],
+  .sponsor-strip__cell[data-repeat],
+  .sponsor-strip__toggle {
+    display: none;
+  }
+
+  .sponsor-strip__viewport {
+    mask-image: none;
   }
 }
 

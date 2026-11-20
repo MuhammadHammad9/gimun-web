@@ -39,6 +39,14 @@ describe('media lifecycle authorization',()=>{
   await expect(finishUpload('../escape')).resolves.toEqual({error:'Invalid media path.'});
   expect(state.createUpload).not.toHaveBeenCalled();
  });
+ it('takes MP4 and WebM videos up to 200 MB, unchanged, and nothing larger',async()=>{
+  await expect(startUpload({mime:'video/mp4',size:150*1024*1024,alt:'Featured video'})).resolves.toMatchObject({token:'signed-token',path:expect.stringMatching(/\.mp4$/)});
+  await expect(startUpload({mime:'video/webm',size:12,alt:'Featured video'})).resolves.toMatchObject({path:expect.stringMatching(/\.webm$/)});
+  await expect(startUpload({mime:'video/mp4',size:201*1024*1024,alt:'Too long'})).resolves.toEqual({error:expect.stringContaining('too large')});
+  await expect(startUpload({mime:'video/quicktime',size:12,alt:'Unsupported'})).resolves.toEqual({error:expect.stringContaining('MP4 or WebM')});
+  // Images keep their own, smaller limit.
+  await expect(startUpload({mime:'image/png',size:6*1024*1024,alt:'Too big'})).resolves.toEqual({error:expect.stringContaining('too large')});
+ });
  it('keeps a file on the website out of Trash, even past the first thousand entries',async()=>{
   state.asset={path:'file.png'};state.references=Array.from({length:1002},(_,i)=>({data:i===1001?'https://media.test/file.png':'unrelated'}));
   await expect(trashItem('media',{id:'11111111-1111-4111-8111-111111111111'})).resolves.toMatchObject({error:expect.stringContaining('used on the website')});

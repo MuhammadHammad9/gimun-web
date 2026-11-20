@@ -5,7 +5,20 @@ import { abandonUpload, finishUpload, startUpload, type UploadedMedia } from './
 
 export const ACCEPTED_IMAGES = 'image/jpeg,image/png,image/webp';
 export const ACCEPTED_FILES = `${ACCEPTED_IMAGES},application/pdf`;
-const LIMIT_MB = { image: 5, pdf: 25 };
+export const ACCEPTED_VIDEOS = 'video/mp4,video/webm';
+/** Everything the media library takes. */
+export const ACCEPTED_MEDIA = `${ACCEPTED_FILES},${ACCEPTED_VIDEOS}`;
+const LIMIT_MB = { image: 5, pdf: 25, video: 200 };
+const limitOf = (type: string) => (type === 'application/pdf' ? LIMIT_MB.pdf : type.startsWith('video/') ? LIMIT_MB.video : LIMIT_MB.image);
+
+function kinds(accept: string): string {
+  const names = [
+    accept.includes('image/') && 'a JPEG, PNG or WebP image',
+    accept.includes('application/pdf') && 'a PDF',
+    accept.includes('video/') && 'an MP4 or WebM video',
+  ].filter(Boolean) as string[];
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0] ?? 'a supported file';
+}
 
 /** A description from a file name: "team-photo_2027.jpg" -> "Team photo 2027". */
 export function describeFile(name: string): string {
@@ -15,9 +28,10 @@ export function describeFile(name: string): string {
 
 /** Checks a file before any network work, with a message a person can act on. */
 export function checkFile(file: File, accept = ACCEPTED_FILES): string | null {
-  if (!accept.split(',').includes(file.type)) return `${file.name}: use a JPEG, PNG or WebP image${accept.includes('pdf') ? ', or a PDF' : ''}.`;
-  const limit = file.type === 'application/pdf' ? LIMIT_MB.pdf : LIMIT_MB.image;
-  if (file.size > limit * 1024 * 1024) return `${file.name} is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is ${limit} MB${file.type === 'application/pdf' ? '' : '; resize or export it smaller'}.`;
+  if (!accept.split(',').includes(file.type)) return `${file.name}: use ${kinds(accept)}.`;
+  const limit = limitOf(file.type);
+  const advice = file.type.startsWith('image/') ? '; resize or export it smaller' : file.type.startsWith('video/') ? '; trim it, or export it at a lower bitrate' : '';
+  if (file.size > limit * 1024 * 1024) return `${file.name} is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is ${limit} MB${advice}.`;
   return null;
 }
 
@@ -34,7 +48,7 @@ function storage() {
  * upload is cleaned up so no half-finished file is left behind.
  */
 export async function uploadFile(file: File, alt: string): Promise<UploadedMedia> {
-  const problem = checkFile(file);
+  const problem = checkFile(file, ACCEPTED_MEDIA);
   if (problem) throw new Error(problem);
   const upload = await startUpload({ mime: file.type, size: file.size, alt: alt.trim() || describeFile(file.name) });
   if ("error" in upload) throw new Error(upload.error);

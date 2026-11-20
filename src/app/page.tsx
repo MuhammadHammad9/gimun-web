@@ -14,6 +14,7 @@ import { TransitionLink as Link } from '@/components/motion/TransitionLink';
 import { ChapterHead, ChapterKicker } from '@/components/sections/Chapter';
 import { Closing } from '@/components/sections/Closing';
 import { DeadlineClock } from '@/components/sections/DeadlineClock';
+import { FeatureVideo } from '@/components/sections/FeatureVideo';
 import { Door } from '@/components/sections/Door';
 import { CasePlacard, CommitteePlacard, seatsOpen } from '@/components/sections/Placards';
 import { TrackKey, trackDot } from '@/components/sections/TrackKey';
@@ -282,9 +283,12 @@ export default async function Home() {
       {!inside.hidden && delegations.length > 0 && <Marquee items={delegations} label="Countries represented in committee" />}
 
       {/* 03 What it asks of you */}
+      {/* With a featured video set in the admin, it plays behind the text;
+          without one the section is exactly as before. */}
       {!asks.hidden && (
-      <section className="sheet tone-crest" aria-labelledby="asks-title">
+      <section className={asks.video ? 'sheet sheet--video tone-crest' : 'sheet tone-crest'} aria-labelledby="asks-title">
         <div className="sheet__ground" aria-hidden="true" />
+        {asks.video && <FeatureVideo src={asks.video} poster={asks.image} label="Featured video" />}
         <div className="wrap">
           <ChapterKicker chapter={chapter['home-asks']!} act={asks.kicker ?? ''} target="asks-title" />
           <h2 id="asks-title" className="sr-only">

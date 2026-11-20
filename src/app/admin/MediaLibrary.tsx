@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { FileText } from 'lucide-react';
+import { FileText, Film } from 'lucide-react';
 import { PendingUpload } from './PendingUpload';
 import { requirePermission } from '@/lib/server/admin/auth';
 import { readAll } from '@/lib/server/admin/read-all';
@@ -45,13 +45,14 @@ export async function MediaLibrary({ search = '' }: { search?: string }) {
           const url = storage.getPublicUrl(String(asset.path)).data.publicUrl;
           const used = entries.filter((e) => isCollection(String(e.collection)) && can(user, String(e.collection)) && JSON.stringify(e.data).includes(url));
           const image = String(asset.mime).startsWith('image/');
+          const video = String(asset.mime).startsWith('video/');
           return <li key={String(asset.id)} className="media-card">
             <a className="media-card__thumb" href={url} target="_blank" rel="noreferrer" aria-label={`Open ${asset.alt}`}>
-              {image ? <Image src={url} alt="" aria-hidden="true" fill sizes="(max-width: 700px) 50vw, 240px" unoptimized /> : <FileText size={34} aria-hidden="true" />}
+              {image ? <Image src={url} alt="" aria-hidden="true" fill sizes="(max-width: 700px) 50vw, 240px" unoptimized /> : video ? <Film size={34} aria-hidden="true" /> : <FileText size={34} aria-hidden="true" />}
             </a>
             <div className="media-card__body">
               <strong>{String(asset.alt)}</strong>
-              <small>{String(asset.mime) === 'application/pdf' ? 'PDF' : String(asset.mime).replace('image/', '').toUpperCase()} · {kb(Number(asset.size))}</small>
+              <small>{String(asset.mime) === 'application/pdf' ? 'PDF' : String(asset.mime).replace(/^(image|video)\//, '').toUpperCase()} · {kb(Number(asset.size))}</small>
               <small className="media-card__used">{used.length
                 ? <>Used in {used.map((e, i) => <span key={`${e.collection}/${e.id}`}>{i > 0 && ', '}<Link href={`/admin/content/${e.collection}/${e.id}`}>{entryTitle(e.data as Record<string, unknown>, String(e.id))}</Link> <span className="admin-muted">({COLLECTION_INFO[e.collection as keyof typeof COLLECTION_INFO].singular})</span></span>)}</>
                 : 'Not used yet'}</small>
@@ -62,7 +63,7 @@ export async function MediaLibrary({ search = '' }: { search?: string }) {
             </div>
           </li>;
         })}
-      </ul> : <div className="admin-empty"><p><strong>{q ? 'Nothing matches that search.' : 'No files yet.'}</strong></p>{!q && <p>Upload images and PDFs above. You can also upload straight from any image field while editing.</p>}</div>}
+      </ul> : <div className="admin-empty"><p><strong>{q ? 'Nothing matches that search.' : 'No files yet.'}</strong></p>{!q && <p>Upload images, PDFs and videos above. You can also upload straight from any image or video field while editing.</p>}</div>}
     </section>
   </>;
 }

@@ -4,7 +4,7 @@ import { useRef, useState, type DragEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, CloudUpload, LoaderCircle, RotateCcw, TriangleAlert } from 'lucide-react';
 import type { UploadedMedia } from './media-actions';
-import { ACCEPTED_FILES, checkFile, describeFile, uploadFile } from './media-client';
+import { ACCEPTED_MEDIA, checkFile, describeFile, uploadFile } from './media-client';
 import { useDirtyGuard } from './useDirtyGuard';
 
 /** `fatal`: the file itself is unusable (wrong type, too large), so it cannot be retried. */
@@ -28,7 +28,7 @@ export function MediaUpload({ onUploaded }: { onUploaded?: (assets: UploadedMedi
 
   function add(files: FileList | File[]) {
     const fresh = [...files].map((file, index) => {
-      const problem = checkFile(file, ACCEPTED_FILES);
+      const problem = checkFile(file, ACCEPTED_MEDIA);
       return { key: `${Date.now()}-${index}-${file.name}`, file, alt: describeFile(file.name), status: problem ? 'error' : 'waiting', message: problem ?? undefined, fatal: Boolean(problem) } as Item;
     });
     setItems((list) => [...list.filter((i) => i.status !== 'done'), ...fresh]);
@@ -79,20 +79,20 @@ export function MediaUpload({ onUploaded }: { onUploaded?: (assets: UploadedMedi
       >
         <CloudUpload size={30} aria-hidden="true" />
         <p>
-          <strong>Drag images or PDFs here</strong>
+          <strong>Drag images, PDFs or videos here</strong>
           <span>or</span>
         </p>
         <button type="button" onClick={() => input.current?.click()} disabled={busy}>
           Choose files
         </button>
-        <small>JPEG, PNG and WebP up to 5 MB · PDF up to 25 MB</small>
+        <small>JPEG, PNG and WebP up to 5 MB · PDF up to 25 MB · MP4 and WebM up to 200 MB</small>
         <input
           ref={input}
           type="file"
           multiple
           hidden
           aria-label="Files to upload"
-          accept={ACCEPTED_FILES}
+          accept={ACCEPTED_MEDIA}
           onChange={(event) => {
             if (event.target.files) add(event.target.files);
             event.target.value = '';

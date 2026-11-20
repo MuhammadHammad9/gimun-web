@@ -2,15 +2,20 @@
 
 import { createContext, useContext, useId, useRef, useState, type DragEvent } from 'react';
 import Image from 'next/image';
-import { FileText, ImagePlus, Library, Search, Trash2, Upload, X } from 'lucide-react';
+import { FileText, Film, ImagePlus, Library, Search, Trash2, Upload, X } from 'lucide-react';
 import type { UploadedMedia } from './media-actions';
-import { ACCEPTED_FILES, ACCEPTED_IMAGES, describeFile, uploadFile } from './media-client';
+import { ACCEPTED_FILES, ACCEPTED_IMAGES, ACCEPTED_VIDEOS, checkFile, describeFile, uploadFile } from './media-client';
 
 /** The verified files an editor may pick from, and whether they may upload. */
 export type MediaContextValue = { media: UploadedMedia[]; canUpload: boolean; add: (asset: UploadedMedia) => void };
 export const MediaContext = createContext<MediaContextValue>({ media: [], canUpload: false, add: () => {} });
 
 const isImage = (url: string, media?: UploadedMedia) => (media ? media.mime.startsWith('image/') : /\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(url));
+const isVideo = (url: string, media?: UploadedMedia) => (media ? media.mime.startsWith('video/') : /\.(mp4|webm)(\?|#|$)/i.test(url));
+/** "PDF", "PNG", "MP4"… for the line under a file's name. */
+const format = (mime: string) => (mime === 'application/pdf' ? 'PDF' : mime.replace(/^(image|video)\//, '').toUpperCase());
+const NOUN = { image: 'an image', file: 'a file', video: 'a video' } as const;
+const LIMITS = { image: 'JPEG, PNG or WebP, up to 5 MB.', file: 'PDF up to 25 MB, or an image up to 5 MB.', video: 'MP4 (H.264) or WebM, up to 200 MB. Played exactly as uploaded, never re-compressed.' } as const;
 const fileName = (url: string) => decodeURIComponent(url.split('/').pop() || url);
 // <dialog> methods are missing before Safari 15.4; fall back to the open attribute.
 const openDialog = (node: HTMLDialogElement | null) => { if (!node) return; if (typeof node.showModal === 'function') node.showModal(); else node.setAttribute('open', ''); };
@@ -18,7 +23,7 @@ const closeDialog = (node: HTMLDialogElement | null) => { if (!node) return; if 
 const kb = (size: number) => (size >= 1024 * 1024 ? `${(size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} KB`);
 
 /**
- * An image or document field: shows what is chosen, and lets an editor upload
+ * An image, document or video field: shows what is chosen, and lets an editor upload
  * a new file (button or drag and drop) or pick one already in the library,
  * right where the field is. Uploads go through the verified upload flow and
  * land in the library for reuse.
@@ -37,7 +42,7 @@ export function MediaField({
   label: string;
   value: string;
   onChange: (url: string) => void;
-  kind: 'image' | 'file';
+  kind: 'image' | 'file' | 'video';
   required?: boolean;
   error?: string;
   hint?: string;
@@ -50,12 +55,18 @@ export function MediaField({
   const [dragging, setDragging] = useState(false);
   const [query, setQuery] = useState('');
   const helpId = useId();
-  const accept = kind === 'image' ? ACCEPTED_IMAGES : ACCEPTED_FILES;
-  const choices = media.filter((m) => kind === 'file' || m.mime.startsWith('image/'));
+  const accept = kind === 'image' ? ACCEPTED_IMAGES : kind === 'video' ? ACCEPTED_VIDEOS : ACCEPTED_FILES;
+  const choices = media.filter((m) => accept.split(',').includes(m.mime));
   const current = media.find((m) => m.url === value);
 
   async function upload(file: File | undefined) {
     if (!file || busy) return;
+    // Drag and drop skips the picker's type filter, so check here too.
+    const wrong = checkFile(file, accept);
+    if (wrong) {
+      setProblem(wrong);
+      return;
+    }
     setProblem('');
     setBusy(`Uploading ${file.name}…`);
     try {
@@ -95,15 +106,17 @@ export function MediaField({
           <div className="media-field__thumb">
             {isImage(value, current) ? (
               <Image src={value} alt={current?.alt ?? ''} fill sizes="120px" unoptimized />
+            ) : isVideo(value, current) ? (
+              <video src={value} muted playsInline preload="metadata" aria-hidden="true" />
             ) : (
               <FileText aria-hidden="true" size={28} />
             )}
           </div>
           <div className="media-field__meta">
             <strong>{current?.alt || fileName(value)}</strong>
-            <small>{current ? `${current.mime === 'application/pdf' ? 'PDF' : current.mime.replace('image/', '').toUpperCase()} · ${kb(current.size)}` : value}</small>
+            <small>{current ? `${format(current.mime)} · ${kb(current.size)}` : value}</small>
             <a href={value} target="_blank" rel="noreferrer">
-              Open {kind === 'image' ? 'image' : 'file'}
+              Open {kind}
             </a>
           </div>
           <div className="media-field__actions">
@@ -135,9 +148,9 @@ export function MediaField({
           <p>
             {busy ||
               (canUpload
-                ? `Drag ${kind === 'image' ? 'an image' : 'a file'} here, or`
+                ? `Drag ${NOUN[kind]} here, or`
                 : choices.length
-                  ? `Choose ${kind === 'image' ? 'an image' : 'a file'} from the library`
+                  ? `Choose ${NOUN[kind]} from the library`
                   : 'No files in the library yet. Ask someone with media access to upload one.')}
           </p>
           {!busy && (
@@ -154,7 +167,7 @@ export function MediaField({
               )}
             </div>
           )}
-          <small>{kind === 'image' ? 'JPEG, PNG or WebP, up to 5 MB.' : 'PDF up to 25 MB, or an image up to 5 MB.'}</small>
+          <small>{LIMITS[kind]}</small>
         </div>
       )}
 
@@ -177,12 +190,12 @@ export function MediaField({
       <details className="media-field__link">
         <summary>Use a link instead</summary>
         <label htmlFor={id}>
-          Link to the {kind === 'image' ? 'image' : 'file'}
+          Link to the {kind}
           <input
             id={id}
             value={value}
             aria-invalid={Boolean(error)}
-            placeholder={kind === 'image' ? 'An uploaded image link, or /images/…' : '/documents/… or an uploaded file link'}
+            placeholder={kind === 'image' ? 'An uploaded image link, or /images/…' : kind === 'video' ? 'An uploaded video link (.mp4 or .webm)' : '/documents/… or an uploaded file link'}
             onChange={(event) => onChange(event.target.value)}
           />
         </label>
@@ -190,7 +203,7 @@ export function MediaField({
 
       <dialog ref={dialog} className="media-picker" aria-labelledby={`${id}-picker-title`} onClick={(event) => event.target === dialog.current && closeDialog(dialog.current)}>
         <div className="media-picker__head">
-          <h2 id={`${id}-picker-title`}>Choose {kind === 'image' ? 'an image' : 'a file'}</h2>
+          <h2 id={`${id}-picker-title`}>Choose {NOUN[kind]}</h2>
           <button type="button" className="secondary media-picker__close" onClick={() => closeDialog(dialog.current)} aria-label="Close">
             <X size={16} aria-hidden="true" />
           </button>
@@ -214,7 +227,7 @@ export function MediaField({
                   }}
                 >
                   <span className="media-picker__thumb">
-                    {asset.mime.startsWith('image/') ? <Image src={asset.url} alt="" aria-hidden="true" fill sizes="180px" unoptimized /> : <FileText size={30} aria-hidden="true" />}
+                    {asset.mime.startsWith('image/') ? <Image src={asset.url} alt="" aria-hidden="true" fill sizes="180px" unoptimized /> : asset.mime.startsWith('video/') ? <Film size={30} aria-hidden="true" /> : <FileText size={30} aria-hidden="true" />}
                   </span>
                   <span className="media-picker__name">{asset.alt}</span>
                   <small>{kb(asset.size)}</small>

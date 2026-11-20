@@ -1,5 +1,6 @@
-import React, { useId } from 'react';
+import React, { useId, type CSSProperties } from 'react';
 import Image from 'next/image';
+import { Pause, Play } from 'lucide-react';
 import { TransitionLink as Link } from '@/components/motion/TransitionLink';
 import { cn } from '@/lib/utils';
 import type { Sponsor } from '@/lib/types';
@@ -12,79 +13,91 @@ export interface SponsorStripProps {
 }
 
 /**
+ * Logo cells in one lane. Every cell has the same width (12rem from 640 px),
+ * so 14 cells (about 2,700 px) are wider than any screen the site is read
+ * on. With only a few partners, the set repeats until the lane is that full.
+ */
+const MIN_CELLS = 14;
+/** Seconds per cell, so the strip drifts at the same speed however many partners there are. */
+const SECONDS_PER_CELL = 2.5;
+
+/**
  * Continuous partner marquee.
  *
- * Logos run at reduced opacity and resolve on hover, which is the convention
- * for a partner band — boxing each sponsor in its own bordered card, as this
- * previously did, reads as a placeholder grid rather than an endorsement.
+ * Two identical lanes sit side by side and the track moves by exactly one
+ * lane (-50%), so the loop has no jump. Each lane is filled to more than a
+ * screen's width; a lane narrower than the screen is what left the strip
+ * half empty and snapping back when there were only a few partners.
  *
- * The track is duplicated once and translated by exactly -50%, so the loop is
- * seamless. Only the first copy is reachable by keyboard or screen reader; the
- * duplicate is inert.
+ * Each partner is reachable once by keyboard and screen reader; the repeats
+ * are hidden from both. Hovering or focusing pauses it, the button stops it
+ * (WCAG 2.2.2), and under reduced motion it is a still, centred row. CSS
+ * only, so this stays a server component.
  */
 export function SponsorStrip({ sponsors: allSponsors, title, className }: SponsorStripProps) {
   const pauseId = useId();
   // A partner without a logo has nothing to show in a logo strip (and an
   // empty image source would throw).
   const sponsors = (allSponsors ?? []).filter((sponsor) => sponsor.logo);
-  if (!sponsors || sponsors.length === 0) {
+  if (sponsors.length === 0) {
     return null;
   }
 
-  const lane = [...sponsors, ...sponsors];
+  const lane = Array.from({ length: Math.ceil(MIN_CELLS / sponsors.length) }, () => sponsors).flat();
+  const style = { '--sponsor-duration': `${lane.length * SECONDS_PER_CELL}s` } as CSSProperties;
 
   return (
-    <div className={cn('w-full', className)}>
+    <div className={cn('sponsor-strip w-full', className)} style={style}>
       {title && (
         <p className="mb-8 px-4 text-center font-mono text-meta uppercase tracking-[0.14em] text-text-4">
           {title}
         </p>
       )}
 
-      {/* WCAG 2.2.2: moving content needs a pause control. CSS-only, so the
-          strip stays a server component. */}
-      <input
-        id={pauseId}
-        type="checkbox"
-        className="marquee-pause peer sr-only"
-      />
-      <div className="marquee-clip mask-gradient">
-        <div className="animate-marquee flex items-center gap-14 sm:gap-20">
-          {lane.map((sponsor, idx) => {
-            const isDuplicate = idx >= sponsors.length;
-            return (
-              <Link
-                key={`${sponsor.id}-${idx}`}
-                href={sponsor.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                tabIndex={isDuplicate ? -1 : undefined}
-                aria-hidden={isDuplicate || undefined}
-                title={sponsor.name}
-                className="group flex shrink-0 items-center"
-              >
-                <Image
-                  src={sponsor.logo}
-                  alt={isDuplicate ? '' : sponsor.name}
-                  width={400}
-                  height={140}
-                  sizes="160px"
-                  loading="lazy"
-                  className="h-8 w-auto opacity-45 transition-opacity duration-300 group-hover:opacity-90 sm:h-9"
-                />
-              </Link>
-            );
-          })}
+      <input id={pauseId} type="checkbox" className="marquee-pause sponsor-strip__pause sr-only" />
+      <div className="sponsor-strip__row">
+        <div className="marquee-clip sponsor-strip__viewport">
+          <div className="sponsor-strip__track">
+            {[0, 1].map((copy) => (
+              <ul key={copy} className="sponsor-strip__lane" aria-hidden={copy === 1 || undefined} aria-label={copy === 0 ? 'Partners' : undefined}>
+                {lane.map((sponsor, index) => {
+                  const repeat = copy === 1 || index >= sponsors.length;
+                  return (
+                    <li
+                      key={`${sponsor.id}-${index}`}
+                      className="sponsor-strip__cell"
+                      data-repeat={repeat ? '' : undefined}
+                      aria-hidden={copy === 0 && repeat ? true : undefined}
+                    >
+                      <Link
+                        href={sponsor.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        tabIndex={repeat ? -1 : undefined}
+                        title={sponsor.name}
+                        className="sponsor-strip__link"
+                      >
+                        <Image
+                          src={sponsor.logo}
+                          alt={repeat ? '' : sponsor.name}
+                          width={400}
+                          height={140}
+                          sizes="(min-width: 640px) 168px, 120px"
+                          loading="lazy"
+                          className="sponsor-strip__logo"
+                        />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ))}
+          </div>
         </div>
-      </div>
-      {/* peer-* variants reach sibling elements only, so they sit on this
-          wrapper and style the label through it. */}
-      <div className="mt-4 flex justify-center peer-checked:[&>label]:text-text-2 peer-focus-visible:[&>label]:ring-2 peer-focus-visible:[&>label]:ring-focus">
-        <label
-          htmlFor={pauseId}
-          className="inline-flex min-h-8 cursor-pointer items-center rounded-full px-3 font-mono text-[11px] uppercase tracking-wider text-text-4 transition-colors hover:text-text-2"
-        >
-          Pause logo animation
+        <label htmlFor={pauseId} className="sponsor-strip__toggle" title="Pause or play the logos">
+          <Pause aria-hidden="true" strokeWidth={1.75} className="sponsor-strip__icon-pause size-3.5" />
+          <Play aria-hidden="true" strokeWidth={1.75} className="sponsor-strip__icon-play size-3.5" />
+          <span className="sr-only">Pause logo animation</span>
         </label>
       </div>
     </div>

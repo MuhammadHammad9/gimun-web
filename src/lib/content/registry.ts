@@ -40,6 +40,12 @@ const image = z.string().max(2048).refine(
   'Upload the image in the Media library, or pick one from it'
 ).meta({ media: 'image' });
 const requiredImage = image.refine(v => v !== '', 'An image is required').meta({ media: 'image' });
+// A video plays straight from the file as uploaded (never re-encoded), so it
+// must be one of the formats every current browser plays: MP4 or WebM.
+const video = z.string().max(2048).refine(
+  v => v === '' || ((isLocalPath(v) || isMediaBucketLink(v)) && /\.(mp4|webm)$/i.test(v.split(/[?#]/)[0])),
+  'Upload an MP4 or WebM video in the Media library, or pick one from it'
+).meta({ media: 'video' });
 const track = z.enum(['gimun', 'moot-cup', 'shared']);
 const email = z.email();
 const personLinks = z.object({ email: email.optional(), linkedin: link.optional() });
@@ -127,6 +133,7 @@ const copy = z.object({
   items: z.array(z.object({ title: text, body: text.optional(), meta: text.optional() })).optional(),
   actions: z.array(z.object({ label: required, href: link })).max(3).optional(),
   image: image.optional(),
+  video: video.optional().meta({ description: 'Used by “Home · What it asks of you”: plays muted and on a loop behind the text, with play/pause and full-screen buttons. MP4 (H.264) or WebM, shown at the quality it was uploaded. The image above, if set, shows while the video loads.' }),
   hidden: z.boolean().optional().meta({ description: 'Hide this section. Later chapters are renumbered.' }),
 }).refine((v) => !v.accentPhrase || (v.title ?? '').includes(v.accentPhrase), { message: 'The accent phrase must appear in the title', path: ['accentPhrase'] });
 export const registry = {

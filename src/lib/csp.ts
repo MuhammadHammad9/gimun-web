@@ -32,7 +32,8 @@ export function publicCsp(): string {
     `connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com ${supabase}`,
     // Google Maps on the venue page; Cloudflare Turnstile renders its human check in a frame.
     'frame-src https://www.google.com https://maps.google.com https://challenges.cloudflare.com',
-    "media-src 'self' blob:",
+    // The featured video plays straight from the Supabase media bucket.
+    `media-src 'self' blob: ${supabase}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -58,7 +59,8 @@ export function adminCsp(nonce: string, bootScriptHash: string): string {
     `img-src 'self' data: blob: ${supabase}`,
     "font-src 'self'",
     `connect-src 'self' ${supabase} https://challenges.cloudflare.com`,
-    "media-src 'self' blob:",
+    // The featured video plays straight from the Supabase media bucket.
+    `media-src 'self' blob: ${supabase}`,
     "worker-src 'self' blob:",
     // The sign-in page's human check (Turnstile) runs in Cloudflare's frame.
     'frame-src https://challenges.cloudflare.com',
