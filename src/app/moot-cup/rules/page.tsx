@@ -13,6 +13,7 @@ import { BracketArt, ScalesArt } from '@/components/art/LineArt';
 import { LiveArt } from '@/components/art/LiveArt';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { NextSteps } from '@/components/story/NextSteps';
+import { DocumentLink } from '@/components/ui/DocumentLink';
 export async function generateMetadata(): Promise<Metadata> { return await constructMetadata({
   title: `Rules & Memorial Guidelines | GMC ${getEventYear(await getSiteConfig())}`,
   path: '/moot-cup/rules',
@@ -44,9 +45,9 @@ export default async function MootRulesPage() {
         actionsSlot={
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {rulesDocument && (
-              <a href={rulesDocument.fileUrl} className="text-link" data-no-transition="">
+              <DocumentLink document={rulesDocument} className="text-link">
                 {rulesDocument.type === 'rules' ? 'Full rules as a PDF' : `${rulesDocument.title} (PDF)`}
-              </a>
+              </DocumentLink>
             )}
             <TransitionLink href="/register#moot-cup" className="text-link">
               Register a team

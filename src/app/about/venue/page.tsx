@@ -14,6 +14,7 @@ import { constructMetadata } from '@/lib/metadata';
 import { formatDateRange } from '@/lib/utils';
 import { NextSteps } from '@/components/story/NextSteps';
 import { telHref } from '@/components/registration/ContactDirectory';
+import { DocumentLink } from '@/components/ui/DocumentLink';
 
 export async function generateMetadata(): Promise<Metadata> {
   return await constructMetadata({
@@ -55,9 +56,9 @@ export default async function VenuePage() {
         description={fill(hero.lead, vars)}
         actionsSlot={
           campusMap ? (
-            <a href={campusMap.fileUrl} className="text-link" data-no-transition="">
+            <DocumentLink document={campusMap} className="text-link">
               Campus map ({campusMap.fileFormat}, {campusMap.fileSize})
-            </a>
+            </DocumentLink>
           ) : undefined
         }
         art={

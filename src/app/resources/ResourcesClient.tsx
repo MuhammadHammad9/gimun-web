@@ -11,6 +11,8 @@ import { Download } from "lucide-react";
 import type { Document } from "@/lib/types";
 import { getEventYear } from "@/lib/site-config";
 import { HelpCallout } from '@/components/ui/HelpCallout';
+import { DocumentLink } from '@/components/ui/DocumentLink';
+import { downloadLink } from '@/lib/download';
 import '@/styles/pages/resources.css';
 
 interface ResourcesClientProps {
@@ -88,9 +90,9 @@ export function ResourcesClient({ initialDocuments }: ResourcesClientProps) {
               <ul className="mt-auto space-y-2 border-t border-line pt-4">
                 {starter.documents.map((document) => (
                   <li key={document.id}>
-                    <a href={document.fileUrl} className="text-link text-sm" data-no-transition="">
+                    <DocumentLink document={document} className="text-link text-sm">
                       {document.title} ({document.fileFormat})
-                    </a>
+                    </DocumentLink>
                   </li>
                 ))}
                 {starter.documents.length === 0 && (
@@ -136,11 +138,11 @@ export function ResourcesClient({ initialDocuments }: ResourcesClientProps) {
         <ul className="doc-list" key={`${trackFilter}-${typeFilter}`}>
           {filteredDocuments.map((doc) => (
             <li key={doc.id}>
-              <a href={doc.fileUrl} className="doc-row" data-no-transition="" target="_blank" rel="noopener noreferrer">
+              <DocumentLink document={doc} className="doc-row">
                 <span className="doc-row__type">{doc.type.replace('-', ' ')}</span>
                 <span className="doc-row__title">
                   {doc.title}
-                  <span className="sr-only"> ({doc.fileFormat}, {doc.fileSize}, opens in a new tab)</span>
+                  <span className="sr-only"> ({doc.fileFormat}, {doc.fileSize}, {downloadLink(doc.fileUrl, doc.title).external ? 'opens in a new tab' : 'downloads'})</span>
                 </span>
                 <span className="doc-row__meta" aria-hidden="true">
                   <TrackBadge track={doc.track} size="sm" />
@@ -150,7 +152,7 @@ export function ResourcesClient({ initialDocuments }: ResourcesClientProps) {
                   <span>Revised {doc.versionDate}</span>
                 </span>
                 <Download aria-hidden="true" strokeWidth={1.75} className="doc-row__icon" />
-              </a>
+              </DocumentLink>
             </li>
           ))}
         </ul>

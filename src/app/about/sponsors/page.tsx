@@ -7,6 +7,7 @@ import { constructMetadata } from '@/lib/metadata';
 import { getEventYear } from '@/lib/site-config';
 import { SponsorsClient } from './SponsorsClient';
 import { NextSteps } from '@/components/story/NextSteps';
+import { DocumentLink } from '@/components/ui/DocumentLink';
 
 export async function generateMetadata(): Promise<Metadata> {
   return await constructMetadata({
@@ -23,7 +24,6 @@ export default async function SponsorsPage() {
   const next = copy('sponsors-next');
   const [sponsors, documents] = await Promise.all([getSponsors(), getDocuments()]);
   const deck = documents.find((doc) => doc.type === 'sponsorship-deck');
-  const deckUrl = deck?.fileUrl ?? '/resources';
 
   return (
     <>
@@ -36,9 +36,15 @@ export default async function SponsorsPage() {
         description={fill(hero.lead)}
         actionsSlot={
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <a href={deckUrl} className="text-link" data-no-transition="">
-              Sponsorship deck{deck ? ` (${deck.fileFormat})` : ''}
-            </a>
+            {deck ? (
+              <DocumentLink document={deck} className="text-link">
+                Sponsorship deck ({deck.fileFormat})
+              </DocumentLink>
+            ) : (
+              <a href="/resources" className="text-link" data-no-transition="">
+                Sponsorship deck
+              </a>
+            )}
             <Link href="/contact?type=sponsorship" className="text-link">
               Ask about partnering
             </Link>

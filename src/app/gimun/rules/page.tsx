@@ -11,6 +11,7 @@ import { chapterNumbers, fill } from '@/lib/copy';
 import { constructMetadata } from '@/lib/metadata';
 import { formatEventDate, getEventYear } from '@/lib/site-config';
 import { GimunRulesClient } from './GimunRulesClient';
+import { DocumentLink } from '@/components/ui/DocumentLink';
 
 export async function generateMetadata(): Promise<Metadata> {
   return await constructMetadata({
@@ -44,9 +45,9 @@ export default async function GimunRulesPage() {
         actionsSlot={
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {rules && (
-              <a href={rules.fileUrl} className="text-link" data-no-transition="">
+              <DocumentLink document={rules} className="text-link">
                 Full rules as a PDF ({rules.fileSize}, revised {formatEventDate(rules.versionDate, { month: 'short' })})
-              </a>
+              </DocumentLink>
             )}
             <a href="#motions" className="text-link">
               Jump to the motions
