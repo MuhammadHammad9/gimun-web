@@ -17,6 +17,7 @@ import { chapterNumbers, fill } from '@/lib/copy';
 import { constructMetadata } from '@/lib/metadata';
 import { canRegister } from '@/lib/phase';
 import { formatEventDate, getEventYear } from '@/lib/site-config';
+import { DocumentLink } from '@/components/ui/DocumentLink';
 
 interface CommitteePageProps {
   params: Promise<{ slug: string }>;
@@ -83,9 +84,9 @@ export default async function CommitteeDetailPage({ params }: CommitteePageProps
               {apply.label}
             </Button>
             {guide && (
-              <a href={guide.fileUrl} className="text-link" data-no-transition="">
+              <DocumentLink document={guide} className="text-link">
                 Background guide ({guide.fileSize}, revised {formatEventDate(guide.versionDate, { month: 'short' })})
-              </a>
+              </DocumentLink>
             )}
           </div>
         }

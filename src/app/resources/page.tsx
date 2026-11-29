@@ -8,6 +8,7 @@ import { DocumentsArt } from "@/components/art/LineArt";
 import { LiveArt } from "@/components/art/LiveArt";
 import { getEventYear } from "@/lib/site-config";
 import { PageHero } from '@/components/ui/PageHero';
+import { DocumentLink } from '@/components/ui/DocumentLink';
 
 export async function generateMetadata(): Promise<Metadata> { return await constructMetadata({
   title: `Resource Hub & Document Archive | GIMUN & GMC ${getEventYear(await getSiteConfig())}`,
@@ -37,14 +38,14 @@ export default async function ResourcesPage() {
         actionsSlot={
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {gimunRulesDocument && (
-              <a href={gimunRulesDocument.fileUrl} className="text-link" data-no-transition="">
+              <DocumentLink document={gimunRulesDocument} className="text-link">
                 GIMUN rules of procedure (PDF)
-              </a>
+              </DocumentLink>
             )}
             {mootRulesDocument && (
-              <a href={mootRulesDocument.fileUrl} className="text-link" data-no-transition="">
+              <DocumentLink document={mootRulesDocument} className="text-link">
                 GMC rules and memorial guide (PDF)
-              </a>
+              </DocumentLink>
             )}
           </div>
         }

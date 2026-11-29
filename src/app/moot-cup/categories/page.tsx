@@ -10,6 +10,7 @@ import { fill } from '@/lib/copy';
 import { constructMetadata } from '@/lib/metadata';
 import { canRegister } from '@/lib/phase';
 import { formatEventDate, formatPublishedDate, getEventYear } from '@/lib/site-config';
+import { DocumentLink } from '@/components/ui/DocumentLink';
 
 export async function generateMetadata(): Promise<Metadata> {
   return await constructMetadata({
@@ -40,9 +41,9 @@ export default async function MootCategoriesPage() {
         actionsSlot={
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {problem && (
-              <a href={problem.fileUrl} className="text-link" data-no-transition="">
+              <DocumentLink document={problem} className="text-link">
                 The compromis ({problem.fileSize}, revised {formatEventDate(problem.versionDate, { month: 'short' })})
-              </a>
+              </DocumentLink>
             )}
             <Link href="/moot-cup/rules" className="text-link">
               Rules &amp; memorials
