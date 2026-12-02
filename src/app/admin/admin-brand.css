@@ -231,3 +231,31 @@
 .admin p a:not(.admin-button):not(.admin-inline-link), .admin small a, .admin-muted-line a { text-decoration: underline; text-underline-offset: 3px; }
 .admin-reply-log { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .admin-reply-log p { margin: 4px 0 0; }
+
+/* Committee seats: countries and delegates as one table, with the matrix import. */
+.seat-matrix__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin: 10px 0 6px; }
+.seat-matrix__count { margin-left: auto; font-size: 12.5px; color: var(--a-ink-3); }
+.seat-matrix__note { background: var(--a-accent-soft); border-radius: 10px; padding: 10px 14px; }
+.seat-matrix__panel { background: var(--a-surface); border: 1px dashed var(--a-line-strong); border-radius: 14px; padding: 16px 18px 8px; margin: 8px 0 14px; }
+.seat-matrix__panel textarea { min-height: 96px; font-family: var(--font-mono, ui-monospace), monospace; font-size: 12px; }
+.seat-matrix__preview { border-top: 1px solid var(--a-line); margin-top: 8px; padding-top: 12px; }
+.seat-matrix__preview .admin-table { max-height: 360px; overflow: auto; border: 1px solid var(--a-line); border-radius: 10px; background: var(--a-surface); }
+.seat-matrix__preview thead th { position: sticky; top: 0; z-index: 1; }
+.seat-matrix__preview tr[data-change="removed"] td { color: var(--a-ink-3); }
+.seat-matrix__find { position: relative; margin: 6px 0 10px !important; }
+.seat-matrix__find svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--a-ink-3); }
+.admin .seat-matrix__find input { padding-left: 36px; margin-top: 0; }
+.seat-matrix__table { border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-surface); max-height: 620px; }
+.seat-matrix__table thead th { position: sticky; top: 0; z-index: 1; }
+.admin .seat-matrix__table td { padding: 6px 6px; vertical-align: middle; max-width: none; }
+.admin .seat-matrix__table input { margin: 0; min-height: 36px; padding: 6px 9px; min-width: 120px; }
+.seat-matrix__index { width: 2.5rem; color: var(--a-ink-3); font-variant-numeric: tabular-nums; text-align: right !important; }
+.admin .seat-matrix__remove { margin: 0; min-height: 36px; padding: 6px 9px; }
+.seat-matrix__entry { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; }
+@media (max-width: 1100px) { .seat-matrix__entry { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .seat-matrix__entry { grid-template-columns: 1fr; } }
+.seat-matrix__entry label { margin-bottom: 10px; }
+.admin .seat-matrix__conflict { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin: 6px 0 10px; }
+.seat-matrix__conflict > span { margin-right: 12px; }
+.seat-matrix__table tr[data-flash] td { background: var(--a-accent-soft); transition: background 600ms ease; }
+@media (prefers-reduced-motion: reduce) { .seat-matrix__table tr[data-flash] td { transition: none; } }

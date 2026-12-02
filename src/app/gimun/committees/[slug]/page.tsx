@@ -155,7 +155,7 @@ export default async function CommitteeDetailPage({ params }: CommitteePageProps
             title={fill(seatsCopy.title, vars)}
             lead={fill(seatsCopy.lead, vars)}
           />
-          <CountryMatrix countryList={committee.countryList} />
+          <CountryMatrix countryList={committee.countryList} fileName={`${committee.slug.toUpperCase()} country matrix.csv`} />
         </div>
       </section>
       )}

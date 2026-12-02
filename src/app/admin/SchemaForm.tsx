@@ -1,8 +1,9 @@
 'use client';
 
 import { Plus, Trash2 } from 'lucide-react';
-import { FIELD_LABELS } from './collection-info';
+import { fieldLabel, itemLabel } from './labels';
 import { MediaField } from './MediaField';
+import { CountryListField } from './CountryListField';
 
 export type Schema = { type?: string | string[]; properties?: Record<string, Schema>; items?: Schema; enum?: string[]; optionLabels?: Record<string,string>; anyOf?: Schema[]; required?: string[]; format?: string; default?: unknown; minimum?: number; maximum?: number; minLength?:number; maxLength?:number; description?:string; readOnly?:boolean; media?: 'image' | 'file' | 'video' };
 
@@ -17,22 +18,37 @@ export function emptyValue(schema: Schema): unknown {
   return '';
 }
 
-/** "phaseOverride" -> "Phase override"; known keys get their plain-English name. */
-export function fieldLabel(key: string): string {
-  if (FIELD_LABELS[key]) return FIELD_LABELS[key];
-  const words = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().toLowerCase();
-  return words ? words[0].toUpperCase() + words.slice(1) : key;
-}
-
-/** One item of a list, for "Add chair" and "Chair 2". */
-const ITEM_LABELS: Record<string, string> = {
-  topics: 'Topic', topicDescriptions: 'Topic description', chairs: 'Chair', countryList: 'Country', items: 'Item', actions: 'Button',
-  stats: 'Figure', gimunRubric: 'Criterion', registrationForms: 'Form', contacts: 'Contact', videos: 'Video',
-};
-const itemLabel = (key: string) => ITEM_LABELS[key] ?? fieldLabel(key).replace(/s$/, '');
-
 /** Fields long enough to deserve a text area. */
 const LONG = new Set(['body','lead','bridge','note','meta','answer','question','description','bio','notes','shortDescription','privacyNotice','footerBlurb','paymentInstructions','caption']);
+
+export { fieldLabel };
+
+/**
+ * The value with list rows nobody filled in left out: a chair, link or button
+ * added with "Add" and left exactly as it started. Lists of plain text are left
+ * alone, since their positions pair up (topics and topic descriptions).
+ */
+export function withoutBlankRows(schema: Schema, value: unknown): unknown {
+  if (schema.anyOf) return withoutBlankRows(schema.anyOf.find(s => s.type !== 'null') || schema.anyOf[0], value);
+  if (schema.type === 'object' && value && typeof value === 'object' && !Array.isArray(value)) {
+    const object = value as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(object).map(([key, v]) => [key, schema.properties?.[key] ? withoutBlankRows(schema.properties[key], v) : v]));
+  }
+  if (schema.type === 'array' && Array.isArray(value) && schema.items) {
+    const item = schema.items;
+    const rows = value.map(v => withoutBlankRows(item, v));
+    return item.type === 'object' ? rows.filter(row => !isBlankRow(item, row)) : rows;
+  }
+  return value;
+}
+
+/** Every field empty, or still at the value "Add" gave it. */
+function isBlankRow(item: Schema, row: unknown): boolean {
+  if (!row || typeof row !== 'object') return false;
+  const start = emptyValue(item) as Record<string, unknown>;
+  return Object.entries(row as Record<string, unknown>).every(([key, v]) =>
+    v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0) || (key in start && JSON.stringify(v) === JSON.stringify(start[key])));
+}
 
 export function SchemaForm({ schema, value, onChange, label = 'Content', path = 'entry', optional = false, errors = {}, field = '', display }: { schema: Schema; value: unknown; onChange: (v: unknown) => void; label?: string; path?: string; optional?: boolean;errors?:Record<string,string>;field?:string;display?:string }) {
   const name = display ?? fieldLabel(label);
@@ -51,6 +67,9 @@ export function SchemaForm({ schema, value, onChange, label = 'Content', path = 
       {entries.map(([key, child]) => <SchemaForm key={key} schema={child} value={object[key]} onChange={v => onChange({ ...object, [key]: v })} label={key} optional={!schema.required?.includes(key)} path={`${path}-${key}`} errors={errors} field={field ? `${field}.${key}` : key} />)}
     </fieldset>;
   }
+
+  // A committee's seats are a table with the delegate matrix import.
+  if (schema.type === 'array' && label === 'countryList') return <CountryListField value={value} onChange={onChange} errors={errors} field={field} path={path} />;
 
   if (schema.type === 'array') {
     const array = (Array.isArray(value) ? value : []) as unknown[];

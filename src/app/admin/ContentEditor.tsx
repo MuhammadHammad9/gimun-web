@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { CalendarClock, CheckCircle2, ChevronDown, CircleDashed, Eye, EyeOff, History, PencilLine, Send, Undo2 } from 'lucide-react';
-import { SchemaForm, emptyValue, type Schema } from './SchemaForm';
+import { SchemaForm, emptyValue, withoutBlankRows, type Schema } from './SchemaForm';
 import { saveContent, saveSettings, restoreRevision, cancelSchedule } from './content-actions';
 import type { ContentEntry } from '@/lib/content/registry';
 import type { UploadedMedia } from './media-actions';
@@ -86,8 +86,13 @@ export function ContentEditor({ initial, schema, settings = false, readOnly = fa
     if (scheduledAt && mode !== 'draft' && !(await confirm({ title: 'Replace the scheduled publication?', body: `A version is already scheduled for ${pkt(scheduledAt)}. This one takes its place.`, confirmLabel: 'Replace it' }))) return;
     if (mode === 'archive' && !(await confirm({ title: `Take this ${singular} off the website?`, body: 'Visitors stop seeing it. It stays here, and you can publish it again later.', confirmLabel: 'Take it off', tone: 'danger' }))) return;
     if (mode !== 'draft' && entry.collection === 'announcements' && entry.data.pinnedFlag && !(await confirm({ title: 'Pin this announcement?', body: 'It becomes the notice shown at the top of every page, replacing any other pinned one.', confirmLabel: 'Pin and publish' }))) return;
+    // Rows added and left empty (a chair with no name) are dropped rather than
+    // refused; the form then holds the rows the server checks, so any error
+    // points at the right one.
+    const data = withoutBlankRows(schema, entry.data) as Record<string, unknown>;
+    if (JSON.stringify(data) !== JSON.stringify(entry.data)) setEntry(old => ({ ...old, data }));
     execute(
-      () => saveContent({ ...entry, status: mode === 'draft' ? 'draft' : mode === 'archive' ? 'archived' : 'published', publish_at: mode === 'schedule' ? entry.publish_at : null, expire_at: mode === 'draft' || mode === 'archive' ? null : entry.expire_at }),
+      () => saveContent({ ...entry, data, status: mode === 'draft' ? 'draft' : mode === 'archive' ? 'archived' : 'published', publish_at: mode === 'schedule' ? entry.publish_at : null, expire_at: mode === 'draft' || mode === 'archive' ? null : entry.expire_at }),
       mode === 'draft' ? 'Draft saved. Only people in the admin can see it; the website is unchanged.' : mode === 'schedule' ? `Scheduled. It will appear on the website on ${entry.publish_at ? pkt(entry.publish_at) : 'the chosen date'} (Pakistan time).` : mode === 'archive' ? 'Taken off the website.' : 'Published. It is on the website now; open pages update within seconds.',
     );
   }

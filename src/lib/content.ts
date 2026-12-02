@@ -1,5 +1,6 @@
 import 'server-only';
 import { readCollection, readSite, readCountryAssignments } from './content/repository';
+import { seatStatus } from './delegate-matrix';
 import { defaultNavigation } from './navigation';
 import type {
   SiteConfig,
@@ -63,8 +64,10 @@ export async function getAnnouncements(): Promise<Announcement[] > {
 export async function getCommittees(): Promise<Committee[] > {
   const committees = await readCollection<Committee>('committees', committeesData as Committee[]);
   const assigned = await readCountryAssignments();
-  if (!assigned) return committees;
-  return committees.map(c => ({ ...c, countryList: c.countryList.map(country => ({ ...country, status: assigned.allocations.some(a => a.committee_slug === c.slug && a.country === country.country) ? 'assigned' : assigned.reservations.some(a => a.committee_slug === c.slug && a.country === country.country) ? 'reserved' : 'available' })) }));
+  // A delegate named in the matrix fills the seat; the allocation desk and
+  // reservations still decide every other seat.
+  if (!assigned) return committees.map(c => ({ ...c, countryList: c.countryList.map(country => country.delegate ? { ...country, status: 'assigned' as const } : country) }));
+  return committees.map(c => ({ ...c, countryList: c.countryList.map(country => ({ ...country, status: seatStatus(country, { assigned: assigned.allocations.some(a => a.committee_slug === c.slug && a.country === country.country), reserved: assigned.reservations.some(a => a.committee_slug === c.slug && a.country === country.country) }) })) }));
 }
 
 export async function getCommitteeBySlug(slug: string): Promise<Committee | undefined > {
