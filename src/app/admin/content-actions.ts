@@ -9,6 +9,7 @@ import { database } from '@/lib/server/supabase';
 import { validateEntry, siteSchema, isCollection } from '@/lib/content/registry';
 import { canEvent } from '@/lib/server/admin/permissions';
 import { eventOfEntry } from '@/lib/server/admin/scope';
+import { describeIssues, issueText } from './labels';
 
 const OUT_OF_SCOPE = 'This entry belongs to an event outside your access.';
 
@@ -24,7 +25,7 @@ export async function saveContent(input: unknown) {
     revalidatePath('/', 'layout');
     revalidatePath('/admin','layout');
     return { version: entry.version + 1, entry: { ...entry, version: entry.version + 1 } };
-  } catch (error) { unstable_rethrow(error); return { fieldErrors:error instanceof z.ZodError?Object.fromEntries(error.issues.map(i=>[i.path.join('.').replace(/^data\./,''),i.message])):undefined, error: error instanceof z.ZodError ? error.issues.map(i=>`${i.path.join('.')}: ${i.message}`).join('; ') : 'Invalid content or insufficient permission. Check all fields.' }; }
+  } catch (error) { unstable_rethrow(error); return { fieldErrors:error instanceof z.ZodError?Object.fromEntries(error.issues.map(i=>[i.path.join('.').replace(/^data\./,''),issueText(i)])):undefined, error: error instanceof z.ZodError ? describeIssues(error.issues) : 'Invalid content or insufficient permission. Check all fields.' }; }
 }
 export async function saveSettings(input: unknown, version: number) {
   try {

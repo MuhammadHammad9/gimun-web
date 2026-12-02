@@ -144,10 +144,19 @@ const copy = z.object({
   videos: z.array(moreVideo).max(5).optional().meta({ description: 'Optional. Up to five more videos after the featured one; visitors switch between them with the arrows, behind the site’s curtain.' }),
   hidden: z.boolean().optional().meta({ description: 'Hide this section. Later chapters are renumbered.' }),
 }).refine((v) => !v.accentPhrase || (v.title ?? '').includes(v.accentPhrase), { message: 'The accent phrase must appear in the title', path: ['accentPhrase'] });
+// One seat of a committee. The delegate fields are optional, so rows saved
+// before the delegate matrix existed read exactly as they did.
+const seat = z.object({
+  country: required,
+  status: z.enum(['available', 'assigned', 'reserved']),
+  delegate: text.max(200).optional(),
+  delegation: text.max(200).optional(),
+  institute: text.max(200).optional(),
+});
 export const registry = {
   announcements: z.object({ id, title: required, body: required, track: z.enum(['gimun', 'moot-cup', 'shared', 'all', 'general']), timestamp: z.iso.datetime({ offset: true }), pinnedFlag: z.boolean(), badgeLabel: text.optional(), actionUrl: link.optional() }),
   schedule: z.object({ id, day: z.number().int().min(1).max(31), dayLabel: text.optional(), startTime: z.string().regex(/^(\d{2}:\d{2})?$/).meta({ description: 'Leave both times blank if the time is not announced yet.' }), endTime: z.string().regex(/^(\d{2}:\d{2})?$/), title: required, track, location: required, notes: text, updatedFlag: z.boolean() }),
-  committees: z.object({ id, name: required, type: z.enum(['general-assembly', 'specialized-agency', 'crisis', 'regional-body', 'parliament', 'other']), slug: id, topics: z.array(required).min(1), topicDescriptions: z.array(text), chairs: z.array(z.object({ id: id.optional(), name: required, role: required, photo: image.optional(), bio: text.optional(), group: text.optional(), links: personLinks.optional() })), backgroundGuideDocId: text, countryList: z.array(z.object({ country: required, status: z.enum(['available', 'assigned', 'reserved']) })), capacity: z.number().int().positive().nullable(), shortDescription: required }),
+  committees: z.object({ id, name: required, type: z.enum(['general-assembly', 'specialized-agency', 'crisis', 'regional-body', 'parliament', 'other']), slug: id, topics: z.array(required).min(1), topicDescriptions: z.array(text), chairs: z.array(z.object({ id: id.optional(), name: required, role: required, photo: image.optional(), bio: text.optional(), group: text.optional(), links: personLinks.optional() })), backgroundGuideDocId: text, countryList: z.array(seat), capacity: z.number().int().positive().nullable(), shortDescription: required }),
   'moot-categories': z.object({ id, name: required, areaOfLaw: required, description: required, propositionDocId: text, lastUpdated: date }),
   resources: z.object({ id, title: required, track, type: z.enum(['handbook', 'background-guide', 'proposition', 'rules', 'form', 'map', 'sponsorship-deck', 'other']), fileUrl: link.meta({ media: 'file' }), fileSize: required, fileFormat: required, versionDate: date }),
   faq: z.object({ id, category: z.enum(['general', 'registration-fees', 'gimun-specific', 'moot-cup-specific', 'logistics']), question: required, answer: required }),

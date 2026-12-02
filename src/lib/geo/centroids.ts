@@ -309,3 +309,17 @@ export function centroidOf(country: string): readonly [number, number] | undefin
 export function unplacedCountries(names: string[]): string[] {
   return names.filter((name) => !centroidOf(name));
 }
+
+const CANONICAL = new Map<string, string>();
+for (const name of Object.keys(CENTROIDS)) CANONICAL.set(normalise(name), name);
+for (const [alias, name] of Object.entries(ALIASES)) CANONICAL.set(normalise(alias), name);
+
+/**
+ * One key per country however it is written: "USA", "United States of
+ * America" and "the United States" share a key. Names the list does not know
+ * (a crisis portfolio) fall back to their normalised spelling.
+ */
+export function countryKey(name: string): string {
+  const plain = normalise(name);
+  return CANONICAL.get(plain) ?? plain;
+}
