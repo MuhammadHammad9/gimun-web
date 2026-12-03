@@ -63,6 +63,7 @@ export function previewPath(collection: Collection, data: Record<string, unknown
     case 'schedule': return '/schedule';
     case 'committees': return typeof data.slug === 'string' && /^[a-zA-Z0-9_-]+$/.test(data.slug) ? `/gimun/committees/${data.slug}` : '/gimun/committees';
     case 'moot-categories': return '/moot-cup/categories';
+    case 'adjudicators': return '/moot-cup';
     case 'resources': return '/resources';
     case 'faq': return '/about/faq';
     case 'team': return '/about/team';

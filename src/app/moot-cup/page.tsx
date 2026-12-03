@@ -13,7 +13,8 @@ import { Steps } from '@/components/sections/Steps';
 import { Button } from '@/components/ui/Button';
 import { FactList } from '@/components/ui/Editorial';
 import { PageHero } from '@/components/ui/PageHero';
-import { getCopy, getMootCategories, getSiteConfig } from '@/lib/content';
+import { PersonCards } from '@/components/ui/PersonCards';
+import { getAdjudicators, getCopy, getMootCategories, getSiteConfig } from '@/lib/content';
 import { chapterNumbers, fill } from '@/lib/copy';
 import { constructMetadata } from '@/lib/metadata';
 import { SHARE_IMAGES } from '@/lib/share-images';
@@ -32,17 +33,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function MootCupOverviewPage() {
-  const [categories, site, copy] = await Promise.all([getMootCategories(), getSiteConfig(), getCopy('moot-cup')]);
+  const [categories, adjudicators, site, copy] = await Promise.all([getMootCategories(), getAdjudicators(), getSiteConfig(), getCopy('moot-cup')]);
   const now = serverRenderTime();
   const open = canRegister(site, 'mootCup', now);
   const hero = copy('moot-hero');
   const how = copy('moot-how');
   const cases = copy('moot-cases');
   const team = copy('moot-team');
+  const bench = copy('moot-adjudicators');
   const dates = copy('moot-dates');
   const closing = copy('moot-closing');
   // "From problem to final" carries the hero hand-off, so it is always shown.
-  const chapter = chapterNumbers(copy, ['moot-how', 'moot-cases', 'moot-team', 'moot-dates', 'moot-closing']);
+  // The adjudicators chapter appears once the admin has added one.
+  const chapter = chapterNumbers(copy, ['moot-how', 'moot-cases', 'moot-team', ...(adjudicators.length ? ['moot-adjudicators'] : []), 'moot-dates', 'moot-closing']);
   const vars = { cases: categories.length, year: getEventYear(site) };
   const lines = (text?: string) => fill(text, vars).split('\n').map((line) => line.trim()).filter(Boolean);
   const register = { label: open ? 'Register your team' : 'Registration status', href: '/register#moot-cup' };
@@ -187,6 +190,17 @@ export default async function MootCupOverviewPage() {
               </Button>
             </div>
           </div>
+        </div>
+      </section>
+      )}
+
+      {/* The adjudicators, as portrait cards like a committee's chairs */}
+      {!bench.hidden && adjudicators.length > 0 && (
+      <section className="chapter" aria-labelledby="adjudicators-title">
+        <div className="wrap">
+          <ChapterHead id="adjudicators-title" chapter={chapter['moot-adjudicators']} act={bench.kicker} title={fill(bench.title, vars)} lead={fill(bench.lead, vars)} />
+          <PersonCards people={adjudicators} tone="gmc" />
+          {bench.note && <p className="mt-8 max-w-2xl text-small text-text-3">{fill(bench.note, vars)}</p>}
         </div>
       </section>
       )}

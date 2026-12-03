@@ -7,6 +7,7 @@ import type { registry, siteSchema } from './content/registry';
 export type SiteConfig = z.infer<typeof siteSchema> & { navigation?: import('./navigation').NavigationItem[] };
 export type Committee = z.infer<typeof registry.committees>;
 export type ProblemCategory = z.infer<typeof registry['moot-categories']>;
+export type Adjudicator = z.infer<typeof registry.adjudicators>;
 export type Document = z.infer<typeof registry.resources>;
 export type ScheduleItem = z.infer<typeof registry.schedule>;
 export type Announcement = z.infer<typeof registry.announcements> & { publicationVersion?: number };

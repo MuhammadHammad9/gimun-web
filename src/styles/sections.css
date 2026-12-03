@@ -2314,6 +2314,13 @@ html.is-video-open {
     var(--color-canvas);
 }
 
+/* The moot court's adjudicators: the same card in the GMC colour. */
+.chair--gmc .chair__photo {
+  background:
+    radial-gradient(120% 80% at 50% 100%, color-mix(in srgb, var(--color-accent-gmc) 22%, transparent), transparent 70%),
+    var(--color-canvas);
+}
+
 .chair__img {
   object-fit: cover;
   object-position: 50% 18%;

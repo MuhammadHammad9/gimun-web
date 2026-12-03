@@ -7,6 +7,7 @@ import type {
   Announcement,
   Committee,
   ProblemCategory,
+  Adjudicator,
   Document,
   ScheduleItem,
   FAQItem,
@@ -23,6 +24,7 @@ import siteConfigData from '../../content/site.json';
 import announcementsData from '../../content/announcements.json';
 import committeesData from '../../content/committees.json';
 import mootCategoriesData from '../../content/moot-categories.json';
+import adjudicatorsData from '../../content/adjudicators.json';
 import resourcesData from '../../content/resources.json';
 import scheduleData from '../../content/schedule.json';
 import faqData from '../../content/faq.json';
@@ -80,6 +82,11 @@ export async function getProblemCategories(): Promise<ProblemCategory[] > {
 }
 
 export const getMootCategories = getProblemCategories;
+
+/** The moot court's adjudicators, in the order the admin set. */
+export async function getAdjudicators(): Promise<Adjudicator[]> {
+  return await readCollection<Adjudicator>('adjudicators', adjudicatorsData as Adjudicator[]);
+}
 
 export async function getDocuments(): Promise<Document[] > {
   return await readCollection<Document>('resources', resourcesData as Document[]);

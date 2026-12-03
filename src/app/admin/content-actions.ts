@@ -12,6 +12,8 @@ import { eventOfEntry } from '@/lib/server/admin/scope';
 import { describeIssues, issueText } from './labels';
 
 const OUT_OF_SCOPE = 'This entry belongs to an event outside your access.';
+// A section added in code before its database migration has run (for example adjudicators before 0022).
+const NEEDS_MIGRATION = 'The database does not accept this section yet. Run the newest file in supabase/migrations in the Supabase SQL editor, then save again.';
 
 export async function saveContent(input: unknown) {
   try {
@@ -20,7 +22,7 @@ export async function saveContent(input: unknown) {
     if (!canEvent(user, eventOfEntry(entry.collection, entry.data))) return { error: OUT_OF_SCOPE };
     try{await checkContentLinks(entry);}catch(error){return {error:error instanceof Error?error.message:'Check content references.'};}
     const { error } = await database().rpc('save_content', { p_entry: entry, p_actor: user.user_id });
-    if (error) {console.error('[CMS save]',error);return {error:error.code==='P0001'?error.message:'Unable to save. Check for an existing identifier or contact an administrator.'};}
+    if (error) {console.error('[CMS save]',error);return {error:error.code==='P0001'?error.message:error.code==='23514'&&error.message.includes('collection')?NEEDS_MIGRATION:'Unable to save. Check for an existing identifier or contact an administrator.'};}
     updateTag(`content:${entry.collection}`);
     revalidatePath('/', 'layout');
     revalidatePath('/admin','layout');
