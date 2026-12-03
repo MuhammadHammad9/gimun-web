@@ -55,12 +55,15 @@ describe('which event a record belongs to', () => {
   it('reads content entries like content_event() in SQL', () => {
     expect(eventOfEntry('committees', {})).toBe('gimun');
     expect(eventOfEntry('moot-categories', {})).toBe('moot-cup');
+    expect(eventOfEntry('adjudicators', {})).toBe('moot-cup');
     expect(eventOfEntry('schedule', { track: 'moot-cup' })).toBe('moot-cup');
     expect(eventOfEntry('schedule', { track: 'shared' })).toBeNull();
     expect(eventOfEntry('team', {})).toBeNull();
     const sql = readFileSync('supabase/migrations/0015_event_scope.sql', 'utf8');
     expect(sql).toMatch(/p_collection = 'committees' then 'gimun'/);
     expect(sql).toMatch(/p_collection in \('moot-categories', 'clarifications'\) then 'moot-cup'/);
+    // 0022 replaced content_event() to add adjudicators; the app must agree with the newest version.
+    expect(readFileSync('supabase/migrations/0022_adjudicators.sql', 'utf8')).toMatch(/p_collection in \('moot-categories', 'clarifications', 'adjudicators'\) then 'moot-cup'/);
   });
 });
 

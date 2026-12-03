@@ -10,6 +10,8 @@ IDs identify records; keep existing IDs stable. Committee slugs determine public
 
 Resources can be picked by name from committee/category forms. Media users can upload JPEG, PNG, WebP or PDF files from the content editor or Media page. A verified upload started from an editor is attached automatically; existing files can be selected from the verified library, previewed, replaced, or removed before saving. Resource uploads fill size, format and upload date; review titles and version dates before publication. Images are limited to 5 MB, PDFs to 25 MB and MP4/WebM videos to 200 MB (videos need migration `0021_media_video.sql`, and the Supabase project's own upload limit in Storage settings must be at least as large as the file). Uploading is not editorial approval. The media page shows references in content sections you can access. If the admin header says **Website needs attention**, confirm the CMS connection before assuming a successful save is public.
 
+**Adjudicators** (Moot Court › Adjudicators) are the moot court's judges. Each has a name, a title, an optional portrait (upright, 4:5) and a short biography. The GMC page shows the published ones in the admin's order, with the same cards as a committee's chairs; someone without a portrait shows their initials. The section stays off the page until one is published. It needs migration `0022_adjudicators.sql`.
+
 ### Featured video on the home page
 
 Open **Page text → Home · What it asks of you**, upload or choose a video in **Featured video**, optionally give it a **Featured video title** (shown in the player), and publish. To add more, use **More videos → Add video**: a **Video file** and an optional **Title** each, up to five. The featured video plays first.

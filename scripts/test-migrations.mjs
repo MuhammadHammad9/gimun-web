@@ -277,6 +277,16 @@ try {
   const detail=(await db.query("select detail from audit_log where action='save' and entity_id='audited' order by id desc limit 1")).rows[0].detail;
   assert.deepEqual(detail.changed,['question']);assert.equal(detail.status,'published');assert.equal(detail.title,'Q2');
   console.log('PASS: people import, edit and permanent delete');
+  // 0022: adjudicators are GMC content that content editors manage.
+  const judge={collection:'adjudicators',id:'judge-1',status:'published',sort_order:0,publish_at:null,expire_at:null,version:0,data:{id:'judge-1',name:'A Judge',role:'Advocate'}};
+  assert.equal((await db.query("select admin_can($1,'adjudicators',true) as ok",[copyEditor])).rows[0].ok,true);
+  assert.equal((await db.query("select content_event('adjudicators','{}'::jsonb) as e")).rows[0].e,'moot-cup');
+  await assert.rejects(()=>saveAs(gimunAdmin,judge),/outside your access/);
+  await saveAs(copyEditor,judge);
+  assert.deepEqual((await db.query("select id from effective_content where collection='adjudicators'")).rows.map(r=>r.id),['judge-1']);
+  assert.equal((await db.query("select event from audit_log where action='save' and entity_id='judge-1' order by id desc limit 1")).rows[0].event,'moot-cup');
+  await assert.rejects(()=>save({...judge,collection:'judges',id:'judge-2',data:{...judge.data,id:'judge-2'}}),/check constraint|violates/);
+  console.log('PASS: adjudicators');
 
   console.log('PASS: event scope on operations, content, site settings and email; append-only audit log; removable accounts');
   console.log('PASS: migrations, private grants, idempotency, references, roster, revisions, attendance, certificates, allocation conflicts/capacity, guarded reset, retention dry-run/anonymization, database permissions and correction operations');

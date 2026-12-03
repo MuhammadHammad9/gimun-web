@@ -4,7 +4,7 @@ export const events = ['gimun', 'moot-cup'] as const;
 export type EventId = (typeof events)[number];
 export const EVENT_LABELS: Record<EventId, string> = { gimun: 'GIMUN', 'moot-cup': 'GMC' };
 /** Sections that belong to one event. Admins without that event never see them. Mirrors content_event() in SQL. */
-export const SECTION_EVENT: Partial<Record<string, EventId>> = { committees: 'gimun', allocations: 'gimun', 'moot-categories': 'moot-cup', clarifications: 'moot-cup' };
+export const SECTION_EVENT: Partial<Record<string, EventId>> = { committees: 'gimun', allocations: 'gimun', 'moot-categories': 'moot-cup', adjudicators: 'moot-cup', clarifications: 'moot-cup' };
 export type AdminUser = { user_id: string; email: string; display_name: string; role: 'owner' | 'admin' | 'editor' | 'registrar' | 'checkin' | 'viewer'; sections: string[]; active: boolean; must_change_password: boolean; events?: EventId[] };
 /** The events an admin works on. Owners always have both. */
 export function eventsOf(user: AdminUser): EventId[] {

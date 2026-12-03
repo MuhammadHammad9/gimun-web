@@ -262,6 +262,14 @@
     "note": "A registration is confirmed once the host team receives the payment and documents by mail. Registration fees are non-refundable."
   },
   {
+    "id": "moot-adjudicators",
+    "page": "moot-cup",
+    "label": "Moot Court · The adjudicators (shown once an adjudicator is added)",
+    "kicker": "The adjudicators",
+    "title": "Who you will argue before.",
+    "lead": "The adjudicators who hear the oral rounds."
+  },
+  {
     "id": "moot-dates",
     "page": "moot-cup",
     "label": "Moot Court · The clock",

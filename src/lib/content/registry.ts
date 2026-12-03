@@ -158,6 +158,15 @@ export const registry = {
   schedule: z.object({ id, day: z.number().int().min(1).max(31), dayLabel: text.optional(), startTime: z.string().regex(/^(\d{2}:\d{2})?$/).meta({ description: 'Leave both times blank if the time is not announced yet.' }), endTime: z.string().regex(/^(\d{2}:\d{2})?$/), title: required, track, location: required, notes: text, updatedFlag: z.boolean() }),
   committees: z.object({ id, name: required, type: z.enum(['general-assembly', 'specialized-agency', 'crisis', 'regional-body', 'parliament', 'other']), slug: id, topics: z.array(required).min(1), topicDescriptions: z.array(text), chairs: z.array(z.object({ id: id.optional(), name: required, role: required, photo: image.optional(), bio: text.optional(), group: text.optional(), links: personLinks.optional() })), backgroundGuideDocId: text, countryList: z.array(seat), capacity: z.number().int().positive().nullable(), shortDescription: required }),
   'moot-categories': z.object({ id, name: required, areaOfLaw: required, description: required, propositionDocId: text, lastUpdated: date }),
+  // The judges of the moot court, shown on the GMC page like the chairs on a committee page.
+  adjudicators: z.object({
+    id,
+    name: required,
+    role: required.meta({ description: 'Their title or practice, for example “Advocate, Supreme Court of Pakistan”.' }),
+    photo: image.optional().meta({ description: 'A portrait, upright (4:5), with the face near the top. Without one, the card shows their initials.' }),
+    bio: text.optional(),
+    links: personLinks.optional(),
+  }),
   resources: z.object({ id, title: required, track, type: z.enum(['handbook', 'background-guide', 'proposition', 'rules', 'form', 'map', 'sponsorship-deck', 'other']), fileUrl: link.meta({ media: 'file' }), fileSize: required, fileFormat: required, versionDate: date }),
   faq: z.object({ id, category: z.enum(['general', 'registration-fees', 'gimun-specific', 'moot-cup-specific', 'logistics']), question: required, answer: required }),
   team: z.object({ id, name: required, role: required, group: id.meta({ description: 'The category this person appears under on the Team page.' }), photo: image, photoZoom: z.number().min(1).max(3).optional().meta({ description: 'Optional. Zoom the photo in (1 to 3) so a full-length cut-out frames like the half-length portraits.' }), bio: text, links: personLinks.optional() }),

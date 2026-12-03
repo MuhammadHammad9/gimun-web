@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { ViewTransition } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
@@ -13,33 +12,13 @@ import { Button } from '@/components/ui/Button';
 import { CommitteeEmblem } from '@/components/ui/CommitteeEmblem';
 import { CountryMatrix } from '@/components/ui/CountryMatrix';
 import { PageHero } from '@/components/ui/PageHero';
+import { PersonCards } from '@/components/ui/PersonCards';
 import { getCommitteeBySlug, getCommittees, getCopy, getDocuments, getSiteConfig } from '@/lib/content';
 import { chapterNumbers, fill } from '@/lib/copy';
 import { constructMetadata } from '@/lib/metadata';
 import { canRegister } from '@/lib/phase';
 import { formatEventDate, getEventYear } from '@/lib/site-config';
 import { DocumentLink } from '@/components/ui/DocumentLink';
-
-/**
- * Whether next/image may resize a photo: a file on this site or in this
- * project's media bucket (the hosts next.config allows). Any other address
- * would make next/image throw and take the page down, so it is shown as is.
- */
-function optimizable(src: string) {
-  if (src.startsWith('/') && !src.startsWith('//')) return true;
-  try {
-    const bucket = process.env.NEXT_PUBLIC_SUPABASE_URL && new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin;
-    const link = new URL(src);
-    return Boolean(bucket) && link.origin === bucket && link.pathname.startsWith('/storage/v1/object/public/media/');
-  } catch {
-    return false;
-  }
-}
-
-/** "Sara Khan" -> "SK", for a chair without a portrait. */
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
-}
 
 interface CommitteePageProps {
   params: Promise<{ slug: string }>;
@@ -85,7 +64,6 @@ export default async function CommitteeDetailPage({ params }: CommitteePageProps
   // The seats chapter appears once the committee has a country list.
   const chapter = chapterNumbers(copy, ['committee-agenda', 'committee-chairs', ...(total ? ['committee-seats'] : []), 'committee-closing']);
   const vars = { committee: committee.slug.toUpperCase(), name: committee.name };
-  const withPhotos = committee.chairs.some((chair) => chair.photo);
   const apply = { label: open ? 'Register for GIMUN' : 'Registration status', href: '/register#gimun' };
 
   return (
@@ -154,30 +132,7 @@ export default async function CommitteeDetailPage({ params }: CommitteePageProps
           {committee.chairs.length === 0 ? (
             <p className="max-w-2xl text-lead text-text-2">{fill(chairs.note, vars)}</p>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {committee.chairs.map((chair) => (
-                <li key={chair.id ?? chair.name} className="glance chair">
-                  {/* Portraits once any chair has one; the others keep the frame with their initials. */}
-                  {withPhotos && (
-                    <div className="chair__photo">
-                      {chair.photo ? (
-                        optimizable(chair.photo) ? (
-                          <Image src={chair.photo} alt={`Portrait of ${chair.name}`} fill sizes="(min-width: 1024px) 24rem, (min-width: 640px) 45vw, 90vw" className="chair__img" />
-                        ) : (
-                          // eslint-disable-next-line @next/next/no-img-element -- an address next/image is not set up for would fail the whole page
-                          <img src={chair.photo} alt={`Portrait of ${chair.name}`} loading="lazy" decoding="async" className="chair__img chair__img--plain" />
-                        )
-                      ) : (
-                        <span className="chair__initials" aria-hidden="true">{initials(chair.name)}</span>
-                      )}
-                    </div>
-                  )}
-                  <p className="font-display text-[1.375rem] font-medium text-text">{chair.name}</p>
-                  <p className="mt-1 font-mono text-[0.8125rem] text-text-3">{chair.role}</p>
-                  {chair.bio && <p className="mt-4 text-small text-text-2">{chair.bio}</p>}
-                </li>
-              ))}
-            </ul>
+            <PersonCards people={committee.chairs} />
           )}
         </div>
       </section>

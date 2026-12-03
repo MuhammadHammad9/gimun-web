@@ -22,7 +22,7 @@ const user=users.get('owner@example.test');
 // the fixture switches them on so the registration workflow stays covered.
 await db.query(`update admin_settings set data=jsonb_set(data,'{modules,registrations}','true')`);
 const site=JSON.parse(await readFile('content/site.json','utf8'));await db.query("insert into site_settings(id,data) values('site',$1)",[JSON.stringify(site)]);
-for(const f of ['announcements','schedule','committees','moot-categories','resources','faq','team-groups','team','sponsors','gallery','clarifications','results','copy']){
+for(const f of ['announcements','schedule','committees','moot-categories','adjudicators','resources','faq','team-groups','team','sponsors','gallery','clarifications','results','copy']){
   const data=JSON.parse(await readFile(`content/${f}.json`,'utf8'));for(const [index,item]of data.entries())await db.query("insert into content_entries(collection,id,status,sort_order,data) values($1,$2,'published',$3,$4) on conflict(collection,id) do nothing",[f,item.id,index,JSON.stringify(item)]);
 }
 const objects=new Map();const uploadTokens=new Map();

@@ -11,10 +11,10 @@ import { canEvent, coversBothEvents, events, eventsOf, type AdminUser, type Even
 export const eventOfTrack = (track: unknown): EventId | null => (track === 'gimun' || track === 'moot-cup' ? track : null);
 export const eventOfReference = (reference: string): EventId | null =>
   reference.startsWith('REG-GIMUN-') ? 'gimun' : reference.startsWith('REG-MOOT-') ? 'moot-cup' : null;
-/** Mirrors content_event() in SQL: committees are GIMUN, case categories and clarifications GMC, tracked entries follow their track. */
+/** Mirrors content_event() in SQL: committees are GIMUN, case categories, adjudicators and clarifications GMC, tracked entries follow their track. */
 export function eventOfEntry(collection: string, data: Record<string, unknown>): EventId | null {
   if (collection === 'committees') return 'gimun';
-  if (collection === 'moot-categories' || collection === 'clarifications') return 'moot-cup';
+  if (collection === 'moot-categories' || collection === 'adjudicators' || collection === 'clarifications') return 'moot-cup';
   return eventOfTrack(data.track);
 }
 
